@@ -1,5 +1,6 @@
 import os
-from typing import Optional
+import time
+from typing import Optional, Dict, Any
 from dotenv import load_dotenv, find_dotenv
 
 load_dotenv(find_dotenv(), override=True)
@@ -7,11 +8,11 @@ load_dotenv(find_dotenv(), override=True)
 class GroqClientWrapper:
     """
     Wrapper for Groq API interaction using Llama 3.3 70B model.
+    Includes execution timing and token usage metrics calculation.
     """
     DEFAULT_MODEL = "llama-3.3-70b-versatile"
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
-        # Force reload dotenv to pick up any changes in .env file immediately
         load_dotenv(find_dotenv(), override=True)
         raw_key = api_key or os.getenv("GROQ_API_KEY", "")
         self.api_key = raw_key.strip().strip("'\"") if raw_key else ""
@@ -22,7 +23,7 @@ class GroqClientWrapper:
             try:
                 from groq import Groq
                 self.client = Groq(api_key=self.api_key)
-            except Exception as e:
+            except Exception:
                 self.client = None
 
     def is_configured(self) -> bool:
@@ -43,7 +44,6 @@ class GroqClientWrapper:
             if not self.api_key:
                 raise ValueError("Groq API Key is missing. Please set GROQ_API_KEY in .env or provide it in the sidebar.")
             else:
-                # Try re-initializing
                 try:
                     from groq import Groq
                     self.client = Groq(api_key=self.api_key)

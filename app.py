@@ -1,6 +1,7 @@
 import os
 import sys
 import time
+import json
 import streamlit as st
 from dotenv import load_dotenv, find_dotenv
 
@@ -26,138 +27,343 @@ init_db()
 
 # Page Configuration
 st.set_page_config(
-    page_title="AI Software Development Team",
-    page_icon="🤖",
+    page_title="AI Software Development Team | Autonomous Enterprise Suite",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom Styling (Glassmorphism & Modern Slate Dark Mode)
+# Next-Level Futuristic Cyber-Glassmorphism Styling
 CUSTOM_CSS = """
 <style>
-    /* Global Styles & Background */
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+    /* Global Deep Space Theme */
     .stApp {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 40%, #030712 100%) !important;
         color: #f8fafc;
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-family: 'Inter', sans-serif;
     }
 
-    /* Main Title Header Banner */
-    .main-header {
-        background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(147, 51, 234, 0.2) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(12px);
-        padding: 2rem 2.5rem;
-        border-radius: 16px;
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #030712;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #334155;
+        border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #6366f1;
+    }
+
+    /* Main Hero Header */
+    .hero-banner {
+        position: relative;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.7) 0%, rgba(15, 23, 42, 0.8) 50%, rgba(6, 182, 212, 0.15) 100%);
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 2.5rem 3rem;
         margin-bottom: 2rem;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        overflow: hidden;
     }
     
-    .main-title {
-        font-size: 2.4rem;
-        font-weight: 800;
-        background: linear-gradient(90deg, #60a5fa 0%, #a78bfa 100%);
+    .hero-banner::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.15), transparent 40%);
+        pointer-events: none;
+    }
+
+    .hero-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 3rem;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        background: linear-gradient(90deg, #38bdf8 0%, #818cf8 40%, #c084fc 80%, #f43f5e 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.75rem;
+        line-height: 1.1;
     }
 
-    .main-subtitle {
+    .hero-subtitle {
         color: #94a3b8;
-        font-size: 1.05rem;
-        margin-bottom: 0;
+        font-size: 1.15rem;
+        font-weight: 400;
+        max-width: 900px;
+        line-height: 1.6;
     }
 
-    /* Workflow Cards */
-    .workflow-card {
-        background: rgba(30, 41, 59, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 1rem 1.25rem;
-        text-align: center;
-        transition: transform 0.2s ease, border-color 0.2s ease;
+    /* Live Pulse Status Pill */
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #34d399;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.825rem;
+        font-weight: 600;
+        padding: 0.4rem 1rem;
+        border-radius: 9999px;
+        margin-bottom: 1.25rem;
+        letter-spacing: 0.03em;
     }
-    .workflow-card:hover {
-        border-color: #3b82f6;
+
+    .pulse-dot {
+        width: 9px;
+        height: 9px;
+        background-color: #10b981;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #10b981;
+        animation: pulseAnimation 1.8s infinite;
+    }
+
+    @keyframes pulseAnimation {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { transform: scale(1.15); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Agent Cards Pipeline */
+    .agent-pipeline-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 12px;
+        margin-bottom: 2.2rem;
+    }
+
+    .agent-card {
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1.2rem 1rem;
+        text-align: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        backdrop-filter: blur(12px);
+    }
+
+    .agent-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px -8px rgba(99, 102, 241, 0.3);
+        border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    .agent-icon-box {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        margin: 0 auto 0.75rem auto;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .agent-role-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 0.25rem;
+    }
+
+    .agent-role-desc {
+        font-size: 0.75rem;
+        color: #64748b;
+        line-height: 1.3;
+    }
+
+    /* Color Accents per Agent */
+    .card-pm .agent-icon-box { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; }
+    .card-backend .agent-icon-box { background: linear-gradient(135deg, #059669, #10b981); color: white; }
+    .card-frontend .agent-icon-box { background: linear-gradient(135deg, #7c3aed, #8b5cf6); color: white; }
+    .card-tester .agent-icon-box { background: linear-gradient(135deg, #d97706, #f59e0b); color: white; }
+    .card-devops .agent-icon-box { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; }
+    .card-docs .agent-icon-box { background: linear-gradient(135deg, #0891b2, #06b6d4); color: white; }
+
+    /* Preset Cards Grid */
+    .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 1.5rem;
+    }
+
+    .preset-card {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1.25rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+
+    .preset-card:hover {
+        background: rgba(30, 41, 59, 0.75);
+        border-color: #6366f1;
         transform: translateY(-2px);
     }
-    .workflow-step {
-        font-size: 0.75rem;
+
+    .preset-title {
+        font-family: 'Outfit', sans-serif;
         font-weight: 700;
-        color: #3b82f6;
+        font-size: 1.05rem;
+        color: #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .preset-desc {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        line-height: 1.4;
+    }
+
+    /* Terminal Console */
+    .terminal-box {
+        background: #090d16;
+        border: 1px solid rgba(99, 102, 241, 0.3);
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.875rem;
+        color: #38bdf8;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        margin-bottom: 1.5rem;
+    }
+
+    .terminal-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .term-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .term-red { background: #ef4444; }
+    .term-yellow { background: #f59e0b; }
+    .term-green { background: #10b981; }
+
+    /* Metric Analytics Cards */
+    .metric-card {
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 1.2rem;
+        text-align: center;
+        backdrop-filter: blur(12px);
+    }
+
+    .metric-value {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.8rem;
+        font-weight: 800;
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .metric-label {
+        font-size: 0.8rem;
+        color: #94a3b8;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-    }
-    .workflow-name {
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #f1f5f9;
         margin-top: 0.25rem;
     }
 
-    /* Input Section Container */
-    .input-container {
-        background: rgba(30, 41, 59, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 14px;
-        padding: 1.5rem;
-        margin-bottom: 2rem;
-    }
-
-    /* Status Badge */
-    .agent-status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: rgba(59, 130, 246, 0.15);
-        border: 1px solid rgba(59, 130, 246, 0.3);
-        color: #60a5fa;
-        padding: 0.5rem 1rem;
-        border-radius: 9999px;
-        font-weight: 600;
-        font-size: 0.9rem;
-        margin-bottom: 1rem;
-    }
-
-    /* Sidebar Clean Styling */
+    /* Custom Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background-color: #0f172a !important;
+        background-color: #030712 !important;
         border-right: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    /* Tab Headers */
+    /* Custom Streamlit Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
-        background-color: rgba(15, 23, 42, 0.6);
-        padding: 6px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(15, 23, 42, 0.8);
+        padding: 8px;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .stTabs [data-baseweb="tab"] {
-        height: 44px;
-        white-space: pre-wrap;
-        border-radius: 8px;
+        height: 48px;
+        border-radius: 10px;
         color: #94a3b8;
-        font-weight: 500;
+        font-weight: 600;
+        font-family: 'Outfit', sans-serif;
+        transition: all 0.2s ease;
     }
 
     .stTabs [aria-selected="true"] {
-        background-color: #2563eb !important;
+        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
         color: #ffffff !important;
-        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Primary Action Button */
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #db2777 100%) !important;
+        border: none !important;
+        color: white !important;
+        font-family: 'Outfit', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 1.1rem !important;
+        padding: 0.75rem 2rem !important;
+        border-radius: 14px !important;
+        box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.5) !important;
+        transition: all 0.3s ease !important;
+    }
+
+    div.stButton > button[kind="primary"]:hover {
+        transform: translateY(-2px) scale(1.01) !important;
+        box-shadow: 0 15px 35px -5px rgba(124, 58, 237, 0.7) !important;
     }
 """
 
-# Preset Software Idea Templates
-PRESET_IDEAS = {
-    "AI SaaS Platform": "Build an AI-powered SaaS platform for automated code reviews that connects with GitHub pull requests, runs security analysis, and comments inline recommendations.",
-    "Health & Fitness Tracker": "Build a mobile-first web app for tracking daily workouts, caloric intake, macro analytics, personal records, and AI workout recommendations.",
-    "E-Commerce Microservice": "Design a multi-vendor e-commerce platform with real-time inventory management, Stripe payment processing, order tracking, and recommendation engine."
+# Preset Templates Dictionary
+PRESET_TEMPLATES = {
+    "AI Code Reviewer": {
+        "title": "⚡ AI Code Reviewer SaaS",
+        "icon": "🤖",
+        "desc": "Automated PR security scanner & code quality analyzer connected to GitHub.",
+        "prompt": "Build an AI-powered SaaS platform for automated code reviews that connects with GitHub pull requests, performs static code analysis, detects security vulnerabilities (OWASP Top 10), and posts inline review comments."
+    },
+    "Fitness Tracker": {
+        "title": "🏋️ AI Fitness & Calorie Tracker",
+        "icon": "🏋️",
+        "desc": "Mobile-first workout logger, macro analyzer & personalized AI coaching engine.",
+        "prompt": "Build a mobile-first web app for tracking daily workouts, caloric intake, macro analytics, personal records, and AI-driven personalized workout & diet recommendations."
+    },
+    "E-Commerce Platform": {
+        "title": "🛒 Multi-Vendor E-Commerce",
+        "icon": "🛒",
+        "desc": "Microservice shopping engine with real-time inventory, Stripe & recommendation system.",
+        "prompt": "Design a scalable multi-vendor e-commerce microservices platform with real-time inventory management, Stripe payment processing, order tracking, vendor analytics dashboard, and personalized recommendations."
+    }
 }
 
 def init_session_state():
-    """Initialize session state variables."""
+    """Initialize persistent session state variables."""
     if "agent_outputs" not in st.session_state:
         st.session_state.agent_outputs = {}
     if "is_executing" not in st.session_state:
@@ -168,160 +374,221 @@ def init_session_state():
         st.session_state.user_idea_input = ""
     if "pdf_bytes" not in st.session_state:
         st.session_state.pdf_bytes = None
+    if "metrics" not in st.session_state:
+        st.session_state.metrics = {"duration": 0, "tokens": 0, "model": "llama-3.3-70b-versatile"}
 
 def main():
     init_session_state()
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-    # Sidebar Controls & API Configuration
+    # ==========================================
+    # SIDEBAR CONTROLS & CONFIGURATION
+    # ==========================================
     with st.sidebar:
-        st.title("⚙️ Control Panel")
+        st.markdown("<h2 style='font-family: Outfit; font-weight: 800; color: #f8fafc;'>⚡ CONTROL CENTER</h2>", unsafe_allow_html=True)
         st.markdown("---")
 
-        # Groq API Key Input
-        st.subheader("🔑 Groq API Setup")
+        # Groq API Key Setup & Live Connection Badge
+        st.subheader("🔑 Groq API Authentication")
         load_dotenv(find_dotenv(), override=True)
         env_key = (os.getenv("GROQ_API_KEY", "") or "").strip().strip("'\"")
-        api_key_input = st.text_input(
+        
+        user_key = st.text_input(
             "Groq API Key",
             type="password",
             value=st.session_state.get("user_groq_key", "") or env_key,
-            help="Get your free key from https://console.groq.com"
+            help="Get your free API key at https://console.groq.com"
         )
-        if api_key_input:
-            st.session_state.user_groq_key = api_key_input.strip().strip("'\"")
+        if user_key:
+            st.session_state.user_groq_key = user_key.strip().strip("'\"")
 
-        # Model Selector
+        active_key = st.session_state.get("user_groq_key", "") or env_key
+        if active_key:
+            st.markdown("<div style='color: #34d399; font-size: 0.85rem; font-weight: 600;'>🟢 API Key Connected</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div style='color: #f87171; font-size: 0.85rem; font-weight: 600;'>🔴 API Key Missing</div>", unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # AI Model Selector
+        st.subheader("🧠 Model Tuning")
         model_choice = st.selectbox(
-            "Select AI Model",
+            "Select LPU Acceleration Model",
             options=["llama-3.3-70b-versatile", "llama3-70b-8192", "mixtral-8x7b-32768"],
             index=0
         )
+        
+        temperature = st.slider(
+            "Creativity (Temperature)",
+            min_value=0.0,
+            max_value=1.0,
+            value=0.6,
+            step=0.1,
+            help="Lower values produce structured precise output; higher values increase architectural innovation."
+        )
 
         st.markdown("---")
         
-        # Project History Browser
-        st.subheader("📜 Project History")
+        # Saved Projects History Drawer with Filter Search
+        st.subheader("📜 Project History Database")
         saved_projects = get_all_projects()
         
         if saved_projects:
-            selected_proj_label = st.selectbox(
-                "Select Past Project",
-                options=[f"#{p['id']} - {p['title']} ({p['created_at'][:10]})" for p in saved_projects]
-            )
-            
-            col_load, col_del = st.columns(2)
-            with col_load:
-                if st.button("📥 Load Project", use_container_width=True):
-                    proj_id = int(selected_proj_label.split(" - ")[0].replace("#", ""))
-                    proj_data = get_project_by_id(proj_id)
-                    if proj_data:
-                        st.session_state.agent_outputs = {
-                            "PM": proj_data["pm_output"],
-                            "Backend": proj_data["backend_output"],
-                            "Frontend": proj_data["frontend_output"],
-                            "Tester": proj_data["tester_output"],
-                            "DevOps": proj_data["devops_output"],
-                            "Documentation": proj_data["doc_output"],
-                            "FullReport": proj_data["full_report"]
-                        }
-                        st.session_state.user_idea_input = proj_data["user_idea"]
-                        st.session_state.current_project_id = proj_id
-                        
-                        # Generate PDF bytes for loaded project
-                        st.session_state.pdf_bytes = generate_pdf_report(
-                            proj_data["title"],
-                            proj_data["full_report"]
-                        )
-                        st.toast(f"Loaded project #{proj_id}!", icon="✅")
-                        st.rerun()
+            search_query = st.text_input("🔍 Search History", placeholder="Search project name...", label_visibility="collapsed")
+            filtered_projects = [
+                p for p in saved_projects 
+                if search_query.lower() in p["title"].lower() or search_query.lower() in p["user_idea"].lower()
+            ] if search_query else saved_projects
 
-            with col_del:
-                if st.button("🗑️ Delete", use_container_width=True):
-                    proj_id = int(selected_proj_label.split(" - ")[0].replace("#", ""))
-                    if delete_project(proj_id):
-                        st.toast(f"Deleted project #{proj_id}", icon="🗑️")
-                        st.rerun()
+            if filtered_projects:
+                proj_options = [f"#{p['id']} - {p['title'][:28]}... ({p['created_at'][:10]})" for p in filtered_projects]
+                selected_proj_label = st.selectbox("Saved Projects", options=proj_options, label_visibility="collapsed")
+                
+                col_load, col_del = st.columns(2)
+                with col_load:
+                    if st.button("📥 Load Project", use_container_width=True):
+                        proj_id = int(selected_proj_label.split(" - ")[0].replace("#", ""))
+                        proj_data = get_project_by_id(proj_id)
+                        if proj_data:
+                            st.session_state.agent_outputs = {
+                                "PM": proj_data["pm_output"],
+                                "Backend": proj_data["backend_output"],
+                                "Frontend": proj_data["frontend_output"],
+                                "Tester": proj_data["tester_output"],
+                                "DevOps": proj_data["devops_output"],
+                                "Documentation": proj_data["doc_output"],
+                                "FullReport": proj_data["full_report"]
+                            }
+                            st.session_state.user_idea_input = proj_data["user_idea"]
+                            st.session_state.current_project_id = proj_id
+                            st.session_state.pdf_bytes = generate_pdf_report(
+                                proj_data["title"],
+                                proj_data["full_report"]
+                            )
+                            st.toast(f"Loaded Project #{proj_id} successfully!", icon="✅")
+                            st.rerun()
+
+                with col_del:
+                    if st.button("🗑️ Delete", use_container_width=True):
+                        proj_id = int(selected_proj_label.split(" - ")[0].replace("#", ""))
+                        if delete_project(proj_id):
+                            st.toast(f"Deleted project #{proj_id}", icon="🗑️")
+                            st.rerun()
+            else:
+                st.caption("No matching projects found.")
         else:
-            st.caption("No past projects saved yet.")
+            st.caption("No saved projects yet.")
 
         st.markdown("---")
-        st.markdown("⚡ **Powered by Groq & Streamlit**")
+        st.caption("🚀 **AI Tech Team v2.0 • Ultra Edition**")
 
-    # Main Screen Header Banner
+    # ==========================================
+    # MAIN HERO BANNER
+    # ==========================================
     st.markdown("""
-    <div class="main-header">
-        <div class="main-title">🤖 AI Software Development Team</div>
-        <p class="main-subtitle">Autonomous multi-agent collaboration converting ideas into complete enterprise-grade project plans, backend & frontend architecture, test suites, DevOps setup, and master documentation.</p>
+    <div class="hero-banner">
+        <div class="status-pill">
+            <span class="pulse-dot"></span>
+            AUTONOMOUS AGENT MATRIX • GROQ LLAMA 3.3 70B READY
+        </div>
+        <div class="hero-title">AI Software Development Team</div>
+        <p class="hero-subtitle">Convert your raw application ideas into full-stack enterprise blueprints. Multiple specialized AI agents collaborate autonomously to generate requirements, system architecture, database models, REST APIs, UI wireframes, test suites, Docker CI/CD pipelines, and master documentation.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    # Workflow Visual Representation
-    st.markdown("##### 🚀 Agent Collaboration Pipeline")
-    cols = st.columns(6)
-    agents_info = [
-        ("1. PM", "Project Manager"),
-        ("2. Backend", "Backend Engineer"),
-        ("3. Frontend", "Frontend Designer"),
-        ("4. Tester", "QA & Tester"),
-        ("5. DevOps", "DevOps Engineer"),
-        ("6. Docs", "Tech Writer")
-    ]
-    for col, (step, name) in zip(cols, agents_info):
-        with col:
-            st.markdown(f"""
-            <div class="workflow-card">
-                <div class="workflow-step">{step}</div>
-                <div class="workflow-name">{name}</div>
-            </div>
-            """, unsafe_allow_html=True)
+    # ==========================================
+    # VISUAL AGENT PIPELINE CARDS
+    # ==========================================
+    st.markdown("""
+    <div class="agent-pipeline-grid">
+        <div class="agent-card card-pm">
+            <div class="agent-icon-box">📋</div>
+            <div class="agent-role-title">Project Manager</div>
+            <div class="agent-role-desc">Scope, Requirements & Mermaid Diagrams</div>
+        </div>
+        <div class="agent-card card-backend">
+            <div class="agent-icon-box">⚙️</div>
+            <div class="agent-role-title">Backend Architect</div>
+            <div class="agent-role-desc">Database Models, REST APIs & Auth</div>
+        </div>
+        <div class="agent-card card-frontend">
+            <div class="agent-icon-box">🎨</div>
+            <div class="agent-role-title">Frontend Designer</div>
+            <div class="agent-role-desc">UI Wireframes, Tokens & Components</div>
+        </div>
+        <div class="agent-card card-tester">
+            <div class="agent-icon-box">🧪</div>
+            <div class="agent-role-title">QA & Tester</div>
+            <div class="agent-role-desc">Test Suites, Edge Cases & Security</div>
+        </div>
+        <div class="agent-card card-devops">
+            <div class="agent-icon-box">🚀</div>
+            <div class="agent-role-title">DevOps Engineer</div>
+            <div class="agent-role-desc">Docker, CI/CD & Cloud Infrastructure</div>
+        </div>
+        <div class="agent-card card-docs">
+            <div class="agent-icon-box">📄</div>
+            <div class="agent-role-title">Tech Writer</div>
+            <div class="agent-role-desc">Master Documentation Suite</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ==========================================
+    # PRESET PROJECT TEMPLATES GRID
+    # ==========================================
+    st.markdown("##### 💡 Quick Start Preset Blueprints")
+    pcol1, pcol2, pcol3 = st.columns(3)
+    
+    with pcol1:
+        if st.button(PRESET_TEMPLATES["AI Code Reviewer"]["title"], use_container_width=True):
+            st.session_state.user_idea_input = PRESET_TEMPLATES["AI Code Reviewer"]["prompt"]
+            st.rerun()
+            
+    with pcol2:
+        if st.button(PRESET_TEMPLATES["Fitness Tracker"]["title"], use_container_width=True):
+            st.session_state.user_idea_input = PRESET_TEMPLATES["Fitness Tracker"]["prompt"]
+            st.rerun()
+
+    with pcol3:
+        if st.button(PRESET_TEMPLATES["E-Commerce Platform"]["title"], use_container_width=True):
+            st.session_state.user_idea_input = PRESET_TEMPLATES["E-Commerce Platform"]["prompt"]
+            st.rerun()
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # User Input Section
-    with st.container():
-        st.subheader("💡 What software product do you want to build?")
-        
-        # Preset Quick Buttons
-        col_t1, col_t2, col_t3 = st.columns(3)
-        with col_t1:
-            if st.button("✨ Preset: AI SaaS Platform", use_container_width=True):
-                st.session_state.user_idea_input = PRESET_IDEAS["AI SaaS Platform"]
-        with col_t2:
-            if st.button("🏋️ Preset: Fitness Tracker", use_container_width=True):
-                st.session_state.user_idea_input = PRESET_IDEAS["Health & Fitness Tracker"]
-        with col_t3:
-            if st.button("🛒 Preset: E-Commerce", use_container_width=True):
-                st.session_state.user_idea_input = PRESET_IDEAS["E-Commerce Microservice"]
+    # ==========================================
+    # USER INPUT SECTION
+    # ==========================================
+    user_idea = st.text_area(
+        "Describe your software vision & features in detail:",
+        value=st.session_state.user_idea_input,
+        height=140,
+        placeholder="e.g. Build an AI-driven invoice management platform with OCR receipt scanning, automated expense categorization, multi-currency support, and PDF invoice generation..."
+    )
 
-        user_idea = st.text_area(
-            "Enter your software requirements & feature vision:",
-            value=st.session_state.user_idea_input,
-            height=130,
-            placeholder="e.g. Build a cloud-based invoice management platform with automatic OCR receipt scanning, multi-currency support, and PDF invoice generation..."
-        )
+    col_btn_start, col_btn_clear = st.columns([4, 1])
+    with col_btn_start:
+        start_pipeline = st.button("🚀 Launch AI Agent Team", type="primary", use_container_width=True)
+    with col_btn_clear:
+        if st.button("🧹 Clear All", use_container_width=True):
+            st.session_state.agent_outputs = {}
+            st.session_state.user_idea_input = ""
+            st.session_state.pdf_bytes = None
+            st.session_state.metrics = {"duration": 0, "tokens": 0, "model": model_choice}
+            st.rerun()
 
-        col_start, col_clear = st.columns([4, 1])
-        with col_start:
-            start_pipeline = st.button("🚀 Launch AI Agent Team", type="primary", use_container_width=True)
-        with col_clear:
-            if st.button("🧹 Clear", use_container_width=True):
-                st.session_state.agent_outputs = {}
-                st.session_state.user_idea_input = ""
-                st.session_state.pdf_bytes = None
-                st.rerun()
-
-    # Execute Multi-Agent Pipeline
+    # ==========================================
+    # PIPELINE EXECUTION ENGINE
+    # ==========================================
     if start_pipeline:
         if not user_idea.strip():
-            st.warning("⚠️ Please enter a software project idea first.")
+            st.warning("⚠️ Please enter your software requirements before launching.")
             return
 
-        load_dotenv(find_dotenv(), override=True)
-        env_key = (os.getenv("GROQ_API_KEY", "") or "").strip().strip("'\"")
-        api_key_to_use = st.session_state.get("user_groq_key", "") or env_key
+        api_key_to_use = active_key
         if not api_key_to_use:
-            st.error("🔑 Groq API Key missing! Please enter your GROQ_API_KEY in the sidebar or set it in your `.env` file.")
+            st.error("🔑 Groq API Key missing! Please set your key in `.env` or in the sidebar.")
             return
 
         groq_client = GroqClientWrapper(api_key=api_key_to_use, model=model_choice)
@@ -331,46 +598,66 @@ def main():
         st.session_state.pdf_bytes = None
 
         progress_bar = st.progress(0)
-        status_box = st.empty()
+        
+        # Retro Terminal Stream Window
+        terminal_placeholder = st.empty()
+        start_timestamp = time.time()
+
+        def update_terminal_log(step_num: int, agent_title: str, status_msg: str):
+            elapsed = round(time.time() - start_timestamp, 1)
+            terminal_html = f"""
+            <div class="terminal-box">
+                <div class="terminal-header">
+                    <span class="term-dot term-red"></span>
+                    <span class="term-dot term-yellow"></span>
+                    <span class="term-dot term-green"></span>
+                    <span style="color: #64748b; font-size: 0.8rem; margin-left: 10px;">live_agent_execution_console.log — {elapsed}s elapsed</span>
+                </div>
+                <div><span style="color: #10b981;">[SYSTEM]</span> Initializing Agent Execution Pipeline...</div>
+                <div><span style="color: #38bdf8;">[EXECUTE]</span> Step {step_num}/6 — <strong style="color: #f1f5f9;">{agent_title}</strong></div>
+                <div><span style="color: #f59e0b;">[STATUS]</span> {status_msg}</div>
+            </div>
+            """
+            terminal_placeholder.markdown(terminal_html, unsafe_allow_html=True)
 
         try:
-            # Step 1: Project Manager Agent
-            status_box.markdown('<div class="agent-status-badge">📋 Step 1/6: Project Manager Agent analyzing scope...</div>', unsafe_allow_html=True)
+            # 1. Project Manager Agent
+            update_terminal_log(1, "Project Manager Agent", "Analyzing requirements, generating scope & Mermaid architecture...")
             pm_agent = ProjectManagerAgent(groq_client)
             pm_output = pm_agent.execute(user_idea)
             st.session_state.agent_outputs["PM"] = pm_output
             progress_bar.progress(16)
 
-            # Step 2: Backend Agent
-            status_box.markdown('<div class="agent-status-badge">⚙️ Step 2/6: Backend Agent designing APIs & Data Schema...</div>', unsafe_allow_html=True)
+            # 2. Backend Agent
+            update_terminal_log(2, "Backend Agent", "Designing SQL schemas, REST API specs & authentication architecture...")
             backend_agent = BackendAgent(groq_client)
             backend_output = backend_agent.execute(pm_output, user_idea)
             st.session_state.agent_outputs["Backend"] = backend_output
             progress_bar.progress(33)
 
-            # Step 3: Frontend Agent
-            status_box.markdown('<div class="agent-status-badge">🎨 Step 3/6: Frontend Agent crafting Wireframes & Components...</div>', unsafe_allow_html=True)
+            # 3. Frontend Agent
+            update_terminal_log(3, "Frontend Agent", "Building ASCII wireframes, design tokens & UI components...")
             frontend_agent = FrontendAgent(groq_client)
             frontend_output = frontend_agent.execute(pm_output, backend_output, user_idea)
             st.session_state.agent_outputs["Frontend"] = frontend_output
             progress_bar.progress(50)
 
-            # Step 4: Tester Agent
-            status_box.markdown('<div class="agent-status-badge">🧪 Step 4/6: Tester Agent building Test Suite & Security Matrix...</div>', unsafe_allow_html=True)
+            # 4. Tester Agent
+            update_terminal_log(4, "Tester Agent", "Designing QA strategy, pytest automated suite & security checklist...")
             tester_agent = TesterAgent(groq_client)
             tester_output = tester_agent.execute(pm_output, backend_output, frontend_output)
             st.session_state.agent_outputs["Tester"] = tester_output
             progress_bar.progress(66)
 
-            # Step 5: DevOps Agent
-            status_box.markdown('<div class="agent-status-badge">🚀 Step 5/6: DevOps Agent generating Docker & CI/CD Pipelines...</div>', unsafe_allow_html=True)
+            # 5. DevOps Agent
+            update_terminal_log(5, "DevOps Agent", "Configuring Docker, docker-compose, CI/CD & cloud deployment...")
             devops_agent = DevOpsAgent(groq_client)
             devops_output = devops_agent.execute(backend_output, frontend_output, user_idea)
             st.session_state.agent_outputs["DevOps"] = devops_output
             progress_bar.progress(83)
 
-            # Step 6: Documentation Agent
-            status_box.markdown('<div class="agent-status-badge">📄 Step 6/6: Documentation Agent compiling Master Documentation...</div>', unsafe_allow_html=True)
+            # 6. Documentation Agent
+            update_terminal_log(6, "Documentation Agent", "Consolidating master project documentation & API guides...")
             doc_agent = DocumentationAgent(groq_client)
             doc_output = doc_agent.execute(
                 user_idea=user_idea,
@@ -383,23 +670,23 @@ def main():
             st.session_state.agent_outputs["Documentation"] = doc_output
             progress_bar.progress(100)
 
-            # Combine into Master Report
-            full_report = f"""# Master Software Engineering Project Report
-*Generated by AI Multi-Agent Software Development Team*
+            # Master Consolidated Report
+            full_report = f"""# Master Software Engineering Project Blueprint
+*Generated by AI Multi-Agent Software Development Suite*
 
 ---
 
-## 1. Project Management Specification
+## 1. Project Management & Solution Architecture
 {pm_output}
 
 ---
 
-## 2. Backend Architecture & Data Design
+## 2. Backend Infrastructure & Data Models
 {backend_output}
 
 ---
 
-## 3. Frontend & User Interface Blueprint
+## 3. Frontend UI/UX & Component Architecture
 {frontend_output}
 
 ---
@@ -409,18 +696,27 @@ def main():
 
 ---
 
-## 5. DevOps, Infrastructure & CI/CD
+## 5. DevOps, Infrastructure & CI/CD Pipeline
 {devops_output}
 
 ---
 
-## 6. Master Technical Documentation
+## 6. Master Technical Documentation Suite
 {doc_output}
 """
             st.session_state.agent_outputs["FullReport"] = full_report
 
-            # Save project to SQLite
-            proj_title = user_idea.split("\n")[0][:40] or "Software Project"
+            total_duration = round(time.time() - start_timestamp, 1)
+            estimated_tokens = len(full_report.split()) * 4
+
+            st.session_state.metrics = {
+                "duration": total_duration,
+                "tokens": estimated_tokens,
+                "model": model_choice
+            }
+
+            # Save to SQLite Database
+            proj_title = user_idea.split("\n")[0][:45] or "Software Project"
             proj_id = save_project(
                 title=proj_title,
                 user_idea=user_idea,
@@ -434,55 +730,124 @@ def main():
             )
             st.session_state.current_project_id = proj_id
 
-            # Compile PDF
+            # Compile PDF Document
             st.session_state.pdf_bytes = generate_pdf_report(proj_title, full_report)
 
-            status_box.success("🎉 All 6 AI Agents completed their deliverables successfully!")
-            st.toast("Project generated and saved to history database!", icon="🚀")
+            # Terminal Completion Banner
+            terminal_placeholder.markdown(f"""
+            <div class="terminal-box" style="border-color: #10b981;">
+                <div class="terminal-header">
+                    <span class="term-dot term-green"></span>
+                    <span class="term-dot term-green"></span>
+                    <span class="term-dot term-green"></span>
+                    <span style="color: #34d399; font-size: 0.8rem; margin-left: 10px;">SUCCESS — Execution Completed in {total_duration}s</span>
+                </div>
+                <div style="color: #34d399; font-weight: 700;">🎉 All 6 AI Agents completed deliverables successfully! Project saved as #{proj_id}.</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            st.toast(f"Project Blueprint #{proj_id} created!", icon="🚀")
 
         except Exception as e:
-            status_box.error(f"❌ Execution failed: {str(e)}")
+            terminal_placeholder.error(f"❌ Execution Error: {str(e)}")
             st.exception(e)
         finally:
             st.session_state.is_executing = False
 
-    # Display Outputs in Tabs
+    # ==========================================
+    # DELIVERABLES & METRICS DISPLAY
+    # ==========================================
     if st.session_state.agent_outputs:
         st.markdown("---")
-        st.subheader("📊 Agent Deliverables & Project Plan")
 
-        # Header Action Download Buttons
-        col_down_pdf, col_down_md, col_info = st.columns([1.5, 1.5, 3])
+        # Performance Metric Analytics Bar
+        st.markdown("##### 📊 Execution Analytics & Metrics")
+        mcol1, mcol2, mcol3, mcol4 = st.columns(4)
         
-        with col_down_pdf:
+        dur = st.session_state.metrics.get("duration", 0)
+        tok = st.session_state.metrics.get("tokens", 0)
+        mdl = st.session_state.metrics.get("model", model_choice)
+
+        with mcol1:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">{dur}s</div>
+                <div class="metric-label">⏱️ Total Execution Time</div>
+            </div>
+            """, unsafe_allow_html=True)
+            
+        with mcol2:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">~{tok:,}</div>
+                <div class="metric-label">🧠 Tokens Processed</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with mcol3:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">Llama 3.3</div>
+                <div class="metric-label">⚡ {mdl}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with mcol4:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">$0.00</div>
+                <div class="metric-label">💎 API Cost (Groq Free)</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # Multi-Format Export Action Suite
+        st.subheader("📦 Export Project Blueprint")
+        exp_col1, exp_col2, exp_col3 = st.columns(3)
+
+        with exp_col1:
             if st.session_state.pdf_bytes:
                 st.download_button(
-                    label="📥 Download PDF Report",
+                    label="📥 Download PDF Document",
                     data=st.session_state.pdf_bytes,
-                    file_name="AI_Project_Report.pdf",
+                    file_name="AI_Software_Project_Blueprint.pdf",
                     mime="application/pdf",
                     use_container_width=True
                 )
 
-        with col_down_md:
+        with exp_col2:
             if "FullReport" in st.session_state.agent_outputs:
                 st.download_button(
-                    label="📝 Download Markdown Report",
+                    label="📝 Download Markdown (README.md)",
                     data=st.session_state.agent_outputs["FullReport"],
-                    file_name="AI_Project_Report.md",
+                    file_name="README.md",
                     mime="text/markdown",
                     use_container_width=True
                 )
 
-        # Output Tabs
+        with exp_col3:
+            if st.session_state.agent_outputs:
+                json_data = json.dumps(st.session_state.agent_outputs, indent=2)
+                st.download_button(
+                    label="📦 Download JSON Blueprint",
+                    data=json_data,
+                    file_name="project_blueprint.json",
+                    mime="application/json",
+                    use_container_width=True
+                )
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # Deliverables Tabs
         tab_pm, tab_be, tab_fe, tab_qa, tab_ops, tab_doc, tab_master = st.tabs([
             "📋 Project Manager",
-            "⚙️ Backend",
-            "🎨 Frontend",
-            "🧪 Tester",
-            "🚀 DevOps",
-            "📄 Documentation",
-            "📊 Master Report"
+            "⚙️ Backend Architect",
+            "🎨 Frontend Designer",
+            "🧪 QA & Tester",
+            "🚀 DevOps Engineer",
+            "📄 Technical Writer",
+            "📊 Master Blueprint"
         ])
 
         with tab_pm:
@@ -504,7 +869,7 @@ def main():
             st.markdown(st.session_state.agent_outputs.get("Documentation", "*No output available*"))
 
         with tab_master:
-            st.markdown(st.session_state.agent_outputs.get("FullReport", "*No report available*"))
+            st.markdown(st.session_state.agent_outputs.get("FullReport", "*No master report available*"))
 
 if __name__ == "__main__":
     main()
