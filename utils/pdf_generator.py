@@ -41,12 +41,12 @@ def generate_pdf_report(title: str, full_markdown_report: str) -> bytes:
 
     styles = getSampleStyleSheet()
     
-    # Custom Palette
-    PRIMARY_COLOR = colors.HexColor("#1E293B")   # Dark Slate
-    ACCENT_COLOR = colors.HexColor("#2563EB")    # Royal Blue
-    TEXT_COLOR = colors.HexColor("#334155")      # Charcoal
-    BG_CODE_COLOR = colors.HexColor("#F8FAFC")   # Light Gray
-    BORDER_CODE = colors.HexColor("#E2E8F0")
+    # Custom White & Imperial Gold Luxury Palette
+    PRIMARY_COLOR = colors.HexColor("#795210")   # Deep Imperial Gold / Bronze
+    ACCENT_COLOR = colors.HexColor("#B8860B")    # Rich Metallic Gold
+    TEXT_COLOR = colors.HexColor("#2A241B")      # Warm Dark Obsidian Text
+    BG_CODE_COLOR = colors.HexColor("#FAF7F2")   # Ivory Porcelain Background
+    BORDER_CODE = colors.HexColor("#E5D5B5")     # Gold Border Accent
 
     # Define Custom Styles
     title_style = ParagraphStyle(

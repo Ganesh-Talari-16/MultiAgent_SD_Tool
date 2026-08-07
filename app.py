@@ -33,44 +33,49 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Next-Level Futuristic Cyber-Glassmorphism Styling
+# White + Gold Luxury Imperial Edition Styling
 CUSTOM_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
 
-    /* Global Deep Space Theme */
+    /* Global Imperial Canvas */
     .stApp {
-        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 40%, #030712 100%) !important;
-        color: #f8fafc;
-        font-family: 'Inter', sans-serif;
+        background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #FAF8F5 45%, #F4EFE6 100%) !important;
+        color: #1E1C1A !important;
+        font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
-    /* Custom Scrollbar */
+    /* Custom Scrollbar - Warm Gold & Ivory */
     ::-webkit-scrollbar {
         width: 8px;
         height: 8px;
     }
     ::-webkit-scrollbar-track {
-        background: #030712;
+        background: #F4EFE6;
     }
     ::-webkit-scrollbar-thumb {
-        background: #334155;
+        background: #C5A059;
         border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background: #6366f1;
+        background: #996515;
     }
 
-    /* Main Hero Header */
+    /* Progress Bar */
+    .stProgress > div > div > div > div {
+        background: linear-gradient(90deg, #996515 0%, #D4AF37 50%, #F3E5AB 100%) !important;
+    }
+
+    /* Main Hero Header - Porcelain Marble & Metallic Gold Foil */
     .hero-banner {
         position: relative;
-        background: linear-gradient(135deg, rgba(30, 27, 75, 0.7) 0%, rgba(15, 23, 42, 0.8) 50%, rgba(6, 182, 212, 0.15) 100%);
-        border: 1px solid rgba(99, 102, 241, 0.3);
+        background: linear-gradient(135deg, #FFFFFF 0%, #FAF6EE 50%, #F4ECE0 100%);
+        border: 1px solid rgba(212, 175, 55, 0.45);
         backdrop-filter: blur(20px);
         border-radius: 24px;
         padding: 2.5rem 3rem;
         margin-bottom: 2rem;
-        box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        box-shadow: 0 20px 40px -15px rgba(184, 134, 11, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.9);
         overflow: hidden;
     }
     
@@ -81,63 +86,63 @@ CUSTOM_CSS = """
         left: -50%;
         width: 200%;
         height: 200%;
-        background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.15), transparent 40%);
+        background: radial-gradient(circle at 30% 30%, rgba(212, 175, 55, 0.12), transparent 45%);
         pointer-events: none;
     }
 
     .hero-title {
-        font-family: 'Outfit', sans-serif;
-        font-size: 3rem;
-        font-weight: 900;
-        letter-spacing: -0.02em;
-        background: linear-gradient(90deg, #38bdf8 0%, #818cf8 40%, #c084fc 80%, #f43f5e 100%);
+        font-family: 'Cinzel', 'Outfit', serif;
+        font-size: 3.2rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        background: linear-gradient(135deg, #795210 0%, #B8860B 30%, #D4AF37 60%, #996515 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         margin-bottom: 0.75rem;
-        line-height: 1.1;
+        line-height: 1.15;
     }
 
     .hero-subtitle {
-        color: #94a3b8;
-        font-size: 1.15rem;
+        color: #4A4337;
+        font-size: 1.125rem;
         font-weight: 400;
-        max-width: 900px;
-        line-height: 1.6;
+        max-width: 920px;
+        line-height: 1.65;
     }
 
-    /* Live Pulse Status Pill */
+    /* Live Pulse Status Pill - Metallic Gold Badge */
     .status-pill {
         display: inline-flex;
         align-items: center;
         gap: 0.6rem;
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #34d399;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        color: #855B14;
         font-family: 'Fira Code', monospace;
         font-size: 0.825rem;
-        font-weight: 600;
-        padding: 0.4rem 1rem;
+        font-weight: 700;
+        padding: 0.4rem 1.1rem;
         border-radius: 9999px;
         margin-bottom: 1.25rem;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.04em;
     }
 
     .pulse-dot {
         width: 9px;
         height: 9px;
-        background-color: #10b981;
+        background-color: #D4AF37;
         border-radius: 50%;
-        box-shadow: 0 0 10px #10b981;
+        box-shadow: 0 0 10px #D4AF37;
         animation: pulseAnimation 1.8s infinite;
     }
 
     @keyframes pulseAnimation {
-        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-        70% { transform: scale(1.15); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7); }
+        70% { transform: scale(1.15); box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
     }
 
-    /* Agent Cards Pipeline */
+    /* Agent Pipeline Grid */
     .agent-pipeline-grid {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
@@ -146,106 +151,67 @@ CUSTOM_CSS = """
     }
 
     .agent-card {
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
-        padding: 1.2rem 1rem;
+        background: #FFFFFF;
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        border-radius: 18px;
+        padding: 1.25rem 1rem;
         text-align: center;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         position: relative;
-        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 25px -5px rgba(184, 134, 11, 0.08);
     }
 
     .agent-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 30px -8px rgba(99, 102, 241, 0.3);
-        border-color: rgba(99, 102, 241, 0.5);
+        transform: translateY(-5px);
+        box-shadow: 0 18px 35px -5px rgba(212, 175, 55, 0.3);
+        border-color: #D4AF37;
+        background: #FFFDF9;
     }
 
     .agent-icon-box {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.4rem;
+        font-size: 1.45rem;
         margin: 0 auto 0.75rem auto;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 6px 15px rgba(180, 142, 60, 0.25);
     }
 
     .agent-role-title {
         font-family: 'Outfit', sans-serif;
         font-size: 0.95rem;
         font-weight: 700;
-        color: #f8fafc;
+        color: #2D271E;
         margin-bottom: 0.25rem;
     }
 
     .agent-role-desc {
         font-size: 0.75rem;
-        color: #64748b;
-        line-height: 1.3;
+        color: #786C5A;
+        line-height: 1.35;
     }
 
-    /* Color Accents per Agent */
-    .card-pm .agent-icon-box { background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; }
-    .card-backend .agent-icon-box { background: linear-gradient(135deg, #059669, #10b981); color: white; }
-    .card-frontend .agent-icon-box { background: linear-gradient(135deg, #7c3aed, #8b5cf6); color: white; }
-    .card-tester .agent-icon-box { background: linear-gradient(135deg, #d97706, #f59e0b); color: white; }
-    .card-devops .agent-icon-box { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; }
-    .card-docs .agent-icon-box { background: linear-gradient(135deg, #0891b2, #06b6d4); color: white; }
+    /* Color Accents per Agent - Gold Metallic Palette */
+    .card-pm .agent-icon-box { background: linear-gradient(135deg, #D4AF37, #AA771C); color: white; }
+    .card-backend .agent-icon-box { background: linear-gradient(135deg, #C5A059, #8B6508); color: white; }
+    .card-frontend .agent-icon-box { background: linear-gradient(135deg, #E5C158, #996515); color: white; }
+    .card-tester .agent-icon-box { background: linear-gradient(135deg, #BF953F, #795210); color: white; }
+    .card-devops .agent-icon-box { background: linear-gradient(135deg, #D4AF37, #B8860B); color: white; }
+    .card-docs .agent-icon-box { background: linear-gradient(135deg, #C5A059, #AA771C); color: white; }
 
-    /* Preset Cards Grid */
-    .preset-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-        margin-bottom: 1.5rem;
-    }
-
-    .preset-card {
-        background: rgba(30, 41, 59, 0.4);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        padding: 1.25rem;
-        cursor: pointer;
-        transition: all 0.25s ease;
-    }
-
-    .preset-card:hover {
-        background: rgba(30, 41, 59, 0.75);
-        border-color: #6366f1;
-        transform: translateY(-2px);
-    }
-
-    .preset-title {
-        font-family: 'Outfit', sans-serif;
-        font-weight: 700;
-        font-size: 1.05rem;
-        color: #f1f5f9;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 0.4rem;
-    }
-
-    .preset-desc {
-        font-size: 0.85rem;
-        color: #94a3b8;
-        line-height: 1.4;
-    }
-
-    /* Terminal Console */
+    /* Live Console Box */
     .terminal-box {
-        background: #090d16;
-        border: 1px solid rgba(99, 102, 241, 0.3);
-        border-radius: 14px;
-        padding: 1.25rem 1.5rem;
+        background: #14120E;
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        border-radius: 16px;
+        padding: 1.35rem 1.6rem;
         font-family: 'Fira Code', monospace;
         font-size: 0.875rem;
-        color: #38bdf8;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        color: #F3E5AB;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), inset 0 0 15px rgba(212, 175, 55, 0.05);
         margin-bottom: 1.5rem;
     }
 
@@ -254,89 +220,164 @@ CUSTOM_CSS = """
         align-items: center;
         gap: 8px;
         margin-bottom: 0.75rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 0.6rem;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.2);
     }
 
     .term-dot { width: 12px; height: 12px; border-radius: 50%; }
-    .term-red { background: #ef4444; }
-    .term-yellow { background: #f59e0b; }
+    .term-red { background: #D4AF37; }
+    .term-yellow { background: #F3E5AB; }
     .term-green { background: #10b981; }
 
-    /* Metric Analytics Cards */
+    /* Metric Cards */
     .metric-card {
-        background: rgba(15, 23, 42, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 16px;
-        padding: 1.2rem;
+        background: #FFFFFF;
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        border-radius: 18px;
+        padding: 1.3rem 1rem;
         text-align: center;
-        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 30px -5px rgba(184, 134, 11, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px -5px rgba(212, 175, 55, 0.25);
+        border-color: #D4AF37;
     }
 
     .metric-value {
-        font-family: 'Outfit', sans-serif;
-        font-size: 1.8rem;
+        font-family: 'Cinzel', 'Outfit', serif;
+        font-size: 1.9rem;
         font-weight: 800;
-        background: linear-gradient(90deg, #38bdf8, #818cf8);
+        background: linear-gradient(135deg, #795210 0%, #D4AF37 50%, #855B14 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
 
     .metric-label {
         font-size: 0.8rem;
-        color: #94a3b8;
+        color: #6E6352;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-top: 0.25rem;
+        letter-spacing: 0.06em;
+        margin-top: 0.3rem;
     }
 
     /* Custom Sidebar Styling */
     section[data-testid="stSidebar"] {
-        background-color: #030712 !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        background-color: #FAF7F2 !important;
+        border-right: 1px solid rgba(212, 175, 55, 0.25) !important;
+        box-shadow: 5px 0 25px rgba(180, 142, 60, 0.05);
     }
 
-    /* Custom Streamlit Tabs */
+    section[data-testid="stSidebar"] * {
+        color: #2D271E;
+    }
+
+    /* Streamlit Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
-        background: rgba(15, 23, 42, 0.8);
+        background: #FAF6F0;
         padding: 8px;
         border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
     }
 
     .stTabs [data-baseweb="tab"] {
         height: 48px;
         border-radius: 10px;
-        color: #94a3b8;
-        font-weight: 600;
+        color: #6E6352;
+        font-weight: 700;
         font-family: 'Outfit', sans-serif;
-        transition: all 0.2s ease;
+        transition: all 0.25s ease;
     }
 
     .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 4px 18px rgba(184, 134, 11, 0.35) !important;
     }
 
-    /* Primary Action Button */
-    div.stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #db2777 100%) !important;
-        border: none !important;
-        color: white !important;
-        font-family: 'Outfit', sans-serif !important;
-        font-weight: 700 !important;
-        font-size: 1.1rem !important;
-        padding: 0.75rem 2rem !important;
-        border-radius: 14px !important;
-        box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.5) !important;
+    /* Buttons (Standard & Primary) */
+    div.stButton > button {
+        background: #FFFFFF !important;
+        color: #2D271E !important;
+        border: 1px solid rgba(212, 175, 55, 0.4) !important;
+        border-radius: 12px !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 600 !important;
         transition: all 0.3s ease !important;
+        box-shadow: 0 4px 12px rgba(180, 142, 60, 0.08) !important;
+    }
+
+    div.stButton > button:hover {
+        border-color: #D4AF37 !important;
+        background: #FFFDF9 !important;
+        color: #996515 !important;
+        box-shadow: 0 6px 18px rgba(212, 175, 55, 0.25) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #D4AF37 0%, #F3E5AB 30%, #C5A059 70%, #996515 100%) !important;
+        border: none !important;
+        color: #0F0D0A !important;
+        font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 800 !important;
+        font-size: 1.1rem !important;
+        letter-spacing: 0.04em !important;
+        padding: 0.8rem 2.2rem !important;
+        border-radius: 14px !important;
+        box-shadow: 0 10px 25px -5px rgba(212, 175, 55, 0.4) !important;
+        transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
 
     div.stButton > button[kind="primary"]:hover {
-        transform: translateY(-2px) scale(1.01) !important;
-        box-shadow: 0 15px 35px -5px rgba(124, 58, 237, 0.7) !important;
+        transform: translateY(-3px) scale(1.01) !important;
+        box-shadow: 0 15px 35px -5px rgba(212, 175, 55, 0.6) !important;
+        background: linear-gradient(135deg, #E5C158 0%, #FFF5CD 30%, #D4AF37 70%, #AA771C 100%) !important;
+    }
+
+    /* Download Buttons */
+    div.stDownloadButton > button {
+        background: linear-gradient(135deg, #FAF7F2 0%, #FFFFFF 100%) !important;
+        border: 1px solid #D4AF37 !important;
+        color: #855B14 !important;
+        font-weight: 700 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.12) !important;
+        transition: all 0.3s ease !important;
+    }
+
+    div.stDownloadButton > button:hover {
+        background: linear-gradient(135deg, #D4AF37 0%, #C5A059 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 8px 25px rgba(212, 175, 55, 0.35) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    /* Textarea & Text Inputs */
+    .stTextArea textarea, .stTextInput input {
+        background-color: #FFFFFF !important;
+        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+        border-radius: 12px !important;
+        color: #1A1714 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-size: 0.95rem !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02) !important;
+    }
+
+    .stTextArea textarea:focus, .stTextInput input:focus {
+        border-color: #D4AF37 !important;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.25) !important;
+    }
+
+    /* Headings in markdown */
+    h1, h2, h3, h4, h5, h6 {
+        color: #2D271E !important;
+        font-family: 'Outfit', sans-serif !important;
     }
 """
 
@@ -385,7 +426,7 @@ def main():
     # SIDEBAR CONTROLS & CONFIGURATION
     # ==========================================
     with st.sidebar:
-        st.markdown("<h2 style='font-family: Outfit; font-weight: 800; color: #f8fafc;'>⚡ CONTROL CENTER</h2>", unsafe_allow_html=True)
+        st.markdown("<h2 style='font-family: Cinzel, Outfit, sans-serif; font-weight: 800; color: #795210; letter-spacing: 0.04em;'>⚡ CONTROL CENTER</h2>", unsafe_allow_html=True)
         st.markdown("---")
 
         # Groq API Key Setup & Live Connection Badge
@@ -404,9 +445,9 @@ def main():
 
         active_key = st.session_state.get("user_groq_key", "") or env_key
         if active_key:
-            st.markdown("<div style='color: #34d399; font-size: 0.85rem; font-weight: 600;'>🟢 API Key Connected</div>", unsafe_allow_html=True)
+            st.markdown("<div style='color: #15803d; font-size: 0.85rem; font-weight: 700;'>🟢 API Key Connected</div>", unsafe_allow_html=True)
         else:
-            st.markdown("<div style='color: #f87171; font-size: 0.85rem; font-weight: 600;'>🔴 API Key Missing</div>", unsafe_allow_html=True)
+            st.markdown("<div style='color: #b91c1c; font-size: 0.85rem; font-weight: 700;'>🔴 API Key Missing</div>", unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
 
