@@ -1,0 +1,194 @@
+import io
+import re
+import html
+from typing import List
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Preformatted
+)
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
+
+def clean_markdown_text(text: str) -> str:
+    """Helper to convert Markdown inline formatting to ReportLab Paragraph HTML."""
+    # Escape HTML special chars first
+    text = html.escape(text)
+    
+    # Convert bold **text** to <b>text</b>
+    text = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', text)
+    # Convert italic *text* or _text_ to <i>text</i>
+    text = re.sub(r'\*(.*?)\*', r'<i>\1</i>', text)
+    text = re.sub(r'_(.*?)_', r'<i>\1</i>', text)
+    # Convert inline code `code` to courier font
+    text = re.sub(r'`(.*?)`', r'<font face="Courier" color="#c7254e" bgcolor="#f9f2f4">&nbsp;\1&nbsp;</font>', text)
+    
+    return text
+
+def generate_pdf_report(title: str, full_markdown_report: str) -> bytes:
+    """
+    Generates a beautifully styled PDF document from markdown text using ReportLab.
+    Returns bytes of the PDF file.
+    """
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=40,
+        bottomMargin=40
+    )
+
+    styles = getSampleStyleSheet()
+    
+    # Custom Palette
+    PRIMARY_COLOR = colors.HexColor("#1E293B")   # Dark Slate
+    ACCENT_COLOR = colors.HexColor("#2563EB")    # Royal Blue
+    TEXT_COLOR = colors.HexColor("#334155")      # Charcoal
+    BG_CODE_COLOR = colors.HexColor("#F8FAFC")   # Light Gray
+    BORDER_CODE = colors.HexColor("#E2E8F0")
+
+    # Define Custom Styles
+    title_style = ParagraphStyle(
+        'DocTitle',
+        parent=styles['Heading1'],
+        fontName='Helvetica-Bold',
+        fontSize=24,
+        leading=28,
+        textColor=PRIMARY_COLOR,
+        spaceAfter=15
+    )
+    
+    h1_style = ParagraphStyle(
+        'Header1',
+        parent=styles['Heading1'],
+        fontName='Helvetica-Bold',
+        fontSize=16,
+        leading=20,
+        textColor=ACCENT_COLOR,
+        spaceBefore=14,
+        spaceAfter=8,
+        keepWithNext=True
+    )
+
+    h2_style = ParagraphStyle(
+        'Header2',
+        parent=styles['Heading2'],
+        fontName='Helvetica-Bold',
+        fontSize=13,
+        leading=17,
+        textColor=PRIMARY_COLOR,
+        spaceBefore=10,
+        spaceAfter=6,
+        keepWithNext=True
+    )
+
+    h3_style = ParagraphStyle(
+        'Header3',
+        parent=styles['Heading3'],
+        fontName='Helvetica-Bold',
+        fontSize=11,
+        leading=15,
+        textColor=PRIMARY_COLOR,
+        spaceBefore=8,
+        spaceAfter=4,
+        keepWithNext=True
+    )
+
+    body_style = ParagraphStyle(
+        'BodyTextCustom',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9.5,
+        leading=13.5,
+        textColor=TEXT_COLOR,
+        spaceAfter=6
+    )
+
+    bullet_style = ParagraphStyle(
+        'BulletCustom',
+        parent=body_style,
+        leftIndent=15,
+        spaceAfter=3
+    )
+
+    code_style = ParagraphStyle(
+        'CodeStyle',
+        fontName='Courier',
+        fontSize=8,
+        leading=11,
+        textColor=colors.HexColor("#0F172A"),
+        backColor=BG_CODE_COLOR,
+        borderColor=BORDER_CODE,
+        borderWidth=0.5,
+        borderPadding=6,
+        spaceBefore=6,
+        spaceAfter=8
+    )
+
+    story = []
+
+    # Cover / Header Title block
+    story.append(Paragraph(html.escape(title), title_style))
+    story.append(Paragraph("<font color='#64748B'>Multi-Agent AI Software Development Team Project Report</font>", body_style))
+    story.append(Spacer(1, 10))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=ACCENT_COLOR, spaceAfter=15, spaceBefore=0))
+
+    # Parse Markdown into flowables
+    lines = full_markdown_report.split('\n')
+    in_code_block = False
+    code_buffer = []
+
+    for line in lines:
+        stripped = line.rstrip()
+
+        # Handle Code Blocks
+        if stripped.startswith("```"):
+            if in_code_block:
+                # Close code block
+                code_text = "\n".join(code_buffer)
+                story.append(Preformatted(code_text, code_style))
+                code_buffer = []
+                in_code_block = False
+            else:
+                in_code_block = True
+                code_buffer = []
+            continue
+
+        if in_code_block:
+            code_buffer.append(line)
+            continue
+
+        # Skip empty lines
+        if not stripped:
+            story.append(Spacer(1, 4))
+            continue
+
+        # Headings
+        if stripped.startswith("# "):
+            clean_t = clean_markdown_text(stripped[2:])
+            story.append(Paragraph(clean_t, h1_style))
+            story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_CODE, spaceAfter=8, spaceBefore=2))
+        elif stripped.startswith("## "):
+            clean_t = clean_markdown_text(stripped[3:])
+            story.append(Paragraph(clean_t, h2_style))
+        elif stripped.startswith("### "):
+            clean_t = clean_markdown_text(stripped[4:])
+            story.append(Paragraph(clean_t, h3_style))
+        elif stripped.startswith("- ") or stripped.startswith("* "):
+            clean_t = clean_markdown_text(stripped[2:])
+            story.append(Paragraph(f"• {clean_t}", bullet_style))
+        elif re.match(r'^\d+\.\s', stripped):
+            clean_t = clean_markdown_text(re.sub(r'^\d+\.\s', '', stripped))
+            num_match = re.match(r'^(\d+\.)\s', stripped)
+            prefix = num_match.group(1) if num_match else "•"
+            story.append(Paragraph(f"<b>{prefix}</b> {clean_t}", bullet_style))
+        else:
+            clean_t = clean_markdown_text(stripped)
+            story.append(Paragraph(clean_t, body_style))
+
+    # Build PDF
+    doc.build(story)
+    pdf_bytes = buffer.getvalue()
+    buffer.close()
+    return pdf_bytes

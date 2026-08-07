@@ -1,0 +1,28 @@
+# Environment variables & Secrets
+.env
+*.env
+
+# SQLite Database & Storage
+*.db
+projects.db
+
+# Python Cache & Bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Streamlit Local Config
+.streamlit/
+
+# IDE & System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
