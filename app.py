@@ -2,7 +2,9 @@ import os
 import sys
 import time
 import json
+import re
 import streamlit as st
+import streamlit.components.v1 as components
 from dotenv import load_dotenv, find_dotenv
 
 # Ensure local imports work cleanly
@@ -11,6 +13,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from utils.groq_client import GroqClientWrapper
 from utils.db import init_db, save_project, get_all_projects, get_project_by_id, delete_project
 from utils.pdf_generator import generate_pdf_report
+from utils.code_extractor import extract_files_from_agent_outputs, create_codebase_zip, get_standalone_frontend_html
 
 from agents.project_manager import ProjectManagerAgent
 from agents.backend_agent import BackendAgent
@@ -379,6 +382,7 @@ CUSTOM_CSS = """
         color: #2D271E !important;
         font-family: 'Outfit', sans-serif !important;
     }
+</style>
 """
 
 # Preset Templates Dictionary
@@ -403,6 +407,199 @@ PRESET_TEMPLATES = {
     }
 }
 
+def sanitize_mermaid_block(block: str) -> str:
+    """Auto-corrects common LLM syntax mismatches in Mermaid blocks, including stray '>' after label pipes."""
+    if not block:
+        return ""
+    
+    cleaned = block.strip()
+    lines = cleaned.splitlines()
+    if not lines:
+        return cleaned
+
+    header = lines[0].strip()
+    header_lower = header.lower()
+    has_participant = any("participant " in l for l in lines)
+
+    # Fix LLMs mixing 'graph LR' header with 'participant' sequence diagram syntax
+    if (header_lower.startswith("graph") or header_lower.startswith("flowchart")) and has_participant:
+        lines[0] = "sequenceDiagram"
+
+    sanitized_lines = []
+    for line in lines:
+        # Fix LLM stray '>' after label pipes e.g. '-->|1. User Request|> B' into '-->|1. User Request| B'
+        line = re.sub(r'(\|[^\n|]+)\|\s*>\s*', r'\1| ', line)
+        line = re.sub(r'-->\s*>', '--> ', line)
+        sanitized_lines.append(line)
+
+    return "\n".join(sanitized_lines)
+
+def sanitize_markdown_mermaid(markdown_text: str) -> str:
+    """
+    Finds all ```mermaid ... ``` blocks in markdown text and cleans syntax mismatches 
+    (such as stray '>' after label pipes or sequence diagram header mismatches).
+    """
+    if not markdown_text or "```mermaid" not in markdown_text.lower():
+        return markdown_text
+
+    def fix_mermaid_block(match):
+        code_content = match.group(1)
+        cleaned = sanitize_mermaid_block(code_content)
+        return f"```mermaid\n{cleaned}\n```"
+
+    pattern = re.compile(r'```mermaid\s*\n(.*?)```', re.DOTALL | re.IGNORECASE)
+    return pattern.sub(fix_mermaid_block, markdown_text)
+
+def render_mermaid_component(block: str):
+    """Renders a single sanitized Mermaid block inside an HTML component container."""
+    cleaned = sanitize_mermaid_block(block)
+    html_code = f"""
+    <div style="background-color: #FFFFFF; border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-top: 10px; margin-bottom: 15px;">
+        <script type="module">
+            import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+            mermaid.initialize({{ startOnLoad: true, theme: 'neutral' }});
+        </script>
+        <div class="mermaid">
+        {cleaned}
+        </div>
+    </div>
+    """
+    components.html(html_code, height=480, scrolling=True)
+
+def render_markdown_with_mermaid(markdown_text: str):
+    """
+    Renders markdown text by replacing ```mermaid ... ``` code blocks in-place 
+    with the visual interactive component, eliminating duplicate headers or double diagrams.
+    """
+    if not markdown_text:
+        return
+
+    pattern = re.compile(r'```mermaid\s*\n(.*?)```', re.DOTALL | re.IGNORECASE)
+    last_end = 0
+
+    has_mermaid = False
+    for match in pattern.finditer(markdown_text):
+        has_mermaid = True
+        start, end = match.span()
+        md_part = markdown_text[last_end:start]
+        if md_part.strip():
+            st.markdown(md_part)
+        
+        mermaid_code = match.group(1).strip()
+        render_mermaid_component(mermaid_code)
+        last_end = end
+
+    if not has_mermaid:
+        st.markdown(markdown_text)
+    else:
+        remainder = markdown_text[last_end:]
+        if remainder.strip():
+            st.markdown(remainder)
+
+def render_mermaid(markdown_text: str):
+    """Legacy helper function pointing to render_markdown_with_mermaid."""
+    render_markdown_with_mermaid(markdown_text)
+
+def render_live_preview(extracted_codebase: dict, frontend_md: str = ""):
+    """Renders an interactive live web preview with a responsive device viewport switcher and approval controls."""
+    st.markdown("### 🖥️ Live Web App Preview & Responsive Viewport")
+    
+    # Initialize design status state
+    if "design_status" not in st.session_state:
+        st.session_state.design_status = "In Review"
+
+    # Quick Preview Source Selector & Viewport Control
+    prev_col1, prev_col2 = st.columns([3, 2])
+    with prev_col1:
+        template_choice = st.selectbox(
+            "Select Live Preview Template / Source:",
+            options=[
+                "⚡ Active Generated Project Codebase",
+                "🛒 Multi-Vendor E-Commerce Platform",
+                "⚡ AI Code Reviewer SaaS",
+                "🏋️ AI Fitness & Calorie Tracker"
+            ],
+            index=0
+        )
+    with prev_col2:
+        device_mode = st.radio(
+            "Responsive Device Viewport",
+            options=["💻 Desktop (100%)", "📑 Tablet (768px)", "📱 Mobile (375px)"],
+            horizontal=True
+        )
+
+    if "Mobile" in device_mode:
+        container_width = "375px"
+    elif "Tablet" in device_mode:
+        container_width = "768px"
+    else:
+        container_width = "100%"
+
+    # Map template selection to override markdown if requested
+    target_md = frontend_md
+    if "E-Commerce" in template_choice:
+        target_md = "Multi-Vendor E-Commerce Platform product checkout storefront"
+    elif "Code Reviewer" in template_choice:
+        target_md = "AI Code Reviewer SaaS PR scanner security vulnerabilities"
+    elif "Fitness" in template_choice:
+        target_md = "AI Fitness Calorie Tracker daily workout macro advisor"
+
+    standalone_html = get_standalone_frontend_html(extracted_codebase if "Active" in template_choice else {}, target_md)
+
+    # Design Review Status Banner
+    if st.session_state.design_status == "Accepted as Final":
+        st.success("🎉 **DESIGN STATUS: ACCEPTED AS FINAL.** This website preview has been approved!")
+    else:
+        st.info("🔍 **DESIGN STATUS: IN REVIEW.** Review the design below. Click 'Accept Design as Final' or request changes.")
+
+    st.markdown(f"""
+    <div style="display: flex; justify-content: center; width: 100%; margin-top: 10px; margin-bottom: 20px;">
+        <div style="width: {container_width}; border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 20px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.15); transition: all 0.4s ease;">
+            <div style="background: #1e293b; padding: 10px 16px; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 12px; height: 12px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+                    <span style="width: 12px; height: 12px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
+                    <span style="width: 12px; height: 12px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+                    <span style="color: #94a3b8; font-family: monospace; font-size: 0.8rem; margin-left: 10px;">http://localhost:3000 — {template_choice.split(' ', 1)[-1]}</span>
+                </div>
+                <span style="color: #d4af37; font-size: 0.75rem; font-weight: 700; font-family: monospace;">LIVE PREVIEW</span>
+            </div>
+    """, unsafe_allow_html=True)
+
+    components.html(standalone_html, height=640, scrolling=True)
+
+    st.markdown("</div></div>", unsafe_allow_html=True)
+
+    # Design Review & Modification Action Panel
+    st.markdown("#### 💬 Design Feedback & Acceptance Panel")
+    rev_col1, rev_col2 = st.columns([1, 1])
+
+    with rev_col1:
+        if st.button("✅ Accept Design as Final", type="primary", use_container_width=True):
+            st.session_state.design_status = "Accepted as Final"
+            st.toast("🎉 Design accepted as final!", icon="✅")
+            st.rerun()
+
+    with rev_col2:
+        if st.button("🔄 Reset / Re-open Review", use_container_width=True):
+            st.session_state.design_status = "In Review"
+            st.toast("Design status reset to In Review", icon="ℹ️")
+            st.rerun()
+
+    st.markdown("##### ✏️ Request Changes & Rerun Generation")
+    change_instructions = st.text_area(
+        "Enter specific design changes or instructions to rerun generation:",
+        placeholder="e.g. Add dark mode toggle, change gold accents to neon cyan, add a pricing table or mobile menu drawer...",
+        key="design_change_input"
+    )
+    if st.button("🚀 Rerun Generation with Updated Instructions", use_container_width=True):
+        if change_instructions.strip():
+            st.session_state.step_feedback["Frontend"] = change_instructions.strip()
+            st.session_state.design_status = "In Review"
+            st.toast("Updated instructions saved! Ready to rerun Frontend Agent.", icon="🚀")
+        else:
+            st.warning("Please enter feedback instructions before rerunning.")
+
 def init_session_state():
     """Initialize persistent session state variables."""
     if "agent_outputs" not in st.session_state:
@@ -415,6 +612,16 @@ def init_session_state():
         st.session_state.user_idea_input = ""
     if "pdf_bytes" not in st.session_state:
         st.session_state.pdf_bytes = None
+    if "zip_bytes" not in st.session_state:
+        st.session_state.zip_bytes = None
+    if "extracted_codebase" not in st.session_state:
+        st.session_state.extracted_codebase = {}
+    if "exec_mode" not in st.session_state:
+        st.session_state.exec_mode = "⚡ Express Mode"
+    if "interactive_step" not in st.session_state:
+        st.session_state.interactive_step = 0
+    if "step_feedback" not in st.session_state:
+        st.session_state.step_feedback = {}
     if "metrics" not in st.session_state:
         st.session_state.metrics = {"duration": 0, "tokens": 0, "model": "llama-3.3-70b-versatile"}
 
@@ -469,6 +676,18 @@ def main():
         )
 
         st.markdown("---")
+
+        # Pipeline Execution Control (Phase 1 Feature)
+        st.subheader("⚙️ Execution Pipeline Control")
+        exec_mode = st.radio(
+            "Execution Mode",
+            options=["⚡ Express Mode", "⏸️ Interactive Mode"],
+            index=0 if "Express" in st.session_state.exec_mode else 1,
+            help="Express Mode runs all agents end-to-end automatically. Interactive Mode pauses after each agent to let you review & request tweaks."
+        )
+        st.session_state.exec_mode = exec_mode
+
+        st.markdown("---")
         
         # Saved Projects History Drawer with Filter Search
         st.subheader("📜 Project History Database")
@@ -492,13 +711,13 @@ def main():
                         proj_data = get_project_by_id(proj_id)
                         if proj_data:
                             st.session_state.agent_outputs = {
-                                "PM": proj_data["pm_output"],
+                                "PM": sanitize_markdown_mermaid(proj_data["pm_output"]),
                                 "Backend": proj_data["backend_output"],
                                 "Frontend": proj_data["frontend_output"],
                                 "Tester": proj_data["tester_output"],
                                 "DevOps": proj_data["devops_output"],
                                 "Documentation": proj_data["doc_output"],
-                                "FullReport": proj_data["full_report"]
+                                "FullReport": sanitize_markdown_mermaid(proj_data["full_report"])
                             }
                             st.session_state.user_idea_input = proj_data["user_idea"]
                             st.session_state.current_project_id = proj_id
@@ -506,6 +725,9 @@ def main():
                                 proj_data["title"],
                                 proj_data["full_report"]
                             )
+                            extracted = extract_files_from_agent_outputs(st.session_state.agent_outputs)
+                            st.session_state.extracted_codebase = extracted
+                            st.session_state.zip_bytes = create_codebase_zip(extracted)
                             st.toast(f"Loaded Project #{proj_id} successfully!", icon="✅")
                             st.rerun()
 
@@ -521,7 +743,7 @@ def main():
             st.caption("No saved projects yet.")
 
         st.markdown("---")
-        st.caption("🚀 **AI Tech Team v2.0 • Ultra Edition**")
+        st.caption("🚀 **AI Tech Team v2.5 • Phase 1 Enterprise Edition**")
 
     # ==========================================
     # MAIN HERO BANNER
@@ -533,7 +755,7 @@ def main():
             AUTONOMOUS AGENT MATRIX • GROQ LLAMA 3.3 70B READY
         </div>
         <div class="hero-title">AI Software Development Team</div>
-        <p class="hero-subtitle">Convert your raw application ideas into full-stack enterprise blueprints. Multiple specialized AI agents collaborate autonomously to generate requirements, system architecture, database models, REST APIs, UI wireframes, test suites, Docker CI/CD pipelines, and master documentation.</p>
+        <p class="hero-subtitle">Convert raw application ideas into full-stack enterprise blueprints and runnable code bases. Multiple specialized AI agents collaborate autonomously or step-by-step under your control to generate requirements, system architecture, database models, REST APIs, UI wireframes, test suites, Docker CI/CD pipelines, and 1-click downloadable codebases.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -610,12 +832,17 @@ def main():
 
     col_btn_start, col_btn_clear = st.columns([4, 1])
     with col_btn_start:
-        start_pipeline = st.button("🚀 Launch AI Agent Team", type="primary", use_container_width=True)
+        start_label = "🚀 Launch AI Agent Team" if "Express" in st.session_state.exec_mode else "▶️ Start Step 1: PM Agent"
+        start_pipeline = st.button(start_label, type="primary", use_container_width=True)
     with col_btn_clear:
         if st.button("🧹 Clear All", use_container_width=True):
             st.session_state.agent_outputs = {}
             st.session_state.user_idea_input = ""
             st.session_state.pdf_bytes = None
+            st.session_state.zip_bytes = None
+            st.session_state.extracted_codebase = {}
+            st.session_state.interactive_step = 0
+            st.session_state.step_feedback = {}
             st.session_state.metrics = {"duration": 0, "tokens": 0, "model": model_choice}
             st.rerun()
 
@@ -635,84 +862,86 @@ def main():
         groq_client = GroqClientWrapper(api_key=api_key_to_use, model=model_choice)
         
         st.session_state.is_executing = True
-        st.session_state.agent_outputs = {}
-        st.session_state.pdf_bytes = None
 
-        progress_bar = st.progress(0)
-        
-        # Retro Terminal Stream Window
-        terminal_placeholder = st.empty()
-        start_timestamp = time.time()
+        if "Express" in st.session_state.exec_mode:
+            # ⚡ EXPRESS MODE: Automated End-to-End Pipeline
+            st.session_state.agent_outputs = {}
+            st.session_state.pdf_bytes = None
+            st.session_state.zip_bytes = None
 
-        def update_terminal_log(step_num: int, agent_title: str, status_msg: str):
-            elapsed = round(time.time() - start_timestamp, 1)
-            terminal_html = f"""
-            <div class="terminal-box">
-                <div class="terminal-header">
-                    <span class="term-dot term-red"></span>
-                    <span class="term-dot term-yellow"></span>
-                    <span class="term-dot term-green"></span>
-                    <span style="color: #64748b; font-size: 0.8rem; margin-left: 10px;">live_agent_execution_console.log — {elapsed}s elapsed</span>
+            progress_bar = st.progress(0)
+            terminal_placeholder = st.empty()
+            start_timestamp = time.time()
+
+            def update_terminal_log(step_num: int, agent_title: str, status_msg: str):
+                elapsed = round(time.time() - start_timestamp, 1)
+                terminal_html = f"""
+                <div class="terminal-box">
+                    <div class="terminal-header">
+                        <span class="term-dot term-red"></span>
+                        <span class="term-dot term-yellow"></span>
+                        <span class="term-dot term-green"></span>
+                        <span style="color: #64748b; font-size: 0.8rem; margin-left: 10px;">live_agent_execution_console.log — {elapsed}s elapsed</span>
+                    </div>
+                    <div><span style="color: #10b981;">[SYSTEM]</span> Initializing Express Execution Pipeline...</div>
+                    <div><span style="color: #38bdf8;">[EXECUTE]</span> Step {step_num}/6 — <strong style="color: #f1f5f9;">{agent_title}</strong></div>
+                    <div><span style="color: #f59e0b;">[STATUS]</span> {status_msg}</div>
                 </div>
-                <div><span style="color: #10b981;">[SYSTEM]</span> Initializing Agent Execution Pipeline...</div>
-                <div><span style="color: #38bdf8;">[EXECUTE]</span> Step {step_num}/6 — <strong style="color: #f1f5f9;">{agent_title}</strong></div>
-                <div><span style="color: #f59e0b;">[STATUS]</span> {status_msg}</div>
-            </div>
-            """
-            terminal_placeholder.markdown(terminal_html, unsafe_allow_html=True)
+                """
+                terminal_placeholder.markdown(terminal_html, unsafe_allow_html=True)
 
-        try:
-            # 1. Project Manager Agent
-            update_terminal_log(1, "Project Manager Agent", "Analyzing requirements, generating scope & Mermaid architecture...")
-            pm_agent = ProjectManagerAgent(groq_client)
-            pm_output = pm_agent.execute(user_idea)
-            st.session_state.agent_outputs["PM"] = pm_output
-            progress_bar.progress(16)
+            try:
+                # 1. PM Agent
+                update_terminal_log(1, "Project Manager Agent", "Analyzing requirements & generating Mermaid architecture...")
+                pm_agent = ProjectManagerAgent(groq_client)
+                pm_output = sanitize_markdown_mermaid(pm_agent.execute(user_idea))
+                st.session_state.agent_outputs["PM"] = pm_output
+                progress_bar.progress(16)
 
-            # 2. Backend Agent
-            update_terminal_log(2, "Backend Agent", "Designing SQL schemas, REST API specs & authentication architecture...")
-            backend_agent = BackendAgent(groq_client)
-            backend_output = backend_agent.execute(pm_output, user_idea)
-            st.session_state.agent_outputs["Backend"] = backend_output
-            progress_bar.progress(33)
+                # 2. Backend Agent
+                update_terminal_log(2, "Backend Agent", "Designing SQL schemas & REST API endpoints...")
+                backend_agent = BackendAgent(groq_client)
+                backend_output = backend_agent.execute(pm_output, user_idea)
+                st.session_state.agent_outputs["Backend"] = backend_output
+                progress_bar.progress(33)
 
-            # 3. Frontend Agent
-            update_terminal_log(3, "Frontend Agent", "Building ASCII wireframes, design tokens & UI components...")
-            frontend_agent = FrontendAgent(groq_client)
-            frontend_output = frontend_agent.execute(pm_output, backend_output, user_idea)
-            st.session_state.agent_outputs["Frontend"] = frontend_output
-            progress_bar.progress(50)
+                # 3. Frontend Agent
+                update_terminal_log(3, "Frontend Agent", "Designing UI wireframes & runnable frontend components...")
+                frontend_agent = FrontendAgent(groq_client)
+                frontend_output = frontend_agent.execute(pm_output, backend_output, user_idea)
+                st.session_state.agent_outputs["Frontend"] = frontend_output
+                progress_bar.progress(50)
 
-            # 4. Tester Agent
-            update_terminal_log(4, "Tester Agent", "Designing QA strategy, pytest automated suite & security checklist...")
-            tester_agent = TesterAgent(groq_client)
-            tester_output = tester_agent.execute(pm_output, backend_output, frontend_output)
-            st.session_state.agent_outputs["Tester"] = tester_output
-            progress_bar.progress(66)
+                # 4. Tester Agent
+                update_terminal_log(4, "Tester Agent", "Writing QA test matrix & pytest automation code...")
+                tester_agent = TesterAgent(groq_client)
+                tester_output = tester_agent.execute(pm_output, backend_output, frontend_output)
+                st.session_state.agent_outputs["Tester"] = tester_output
+                progress_bar.progress(66)
 
-            # 5. DevOps Agent
-            update_terminal_log(5, "DevOps Agent", "Configuring Docker, docker-compose, CI/CD & cloud deployment...")
-            devops_agent = DevOpsAgent(groq_client)
-            devops_output = devops_agent.execute(backend_output, frontend_output, user_idea)
-            st.session_state.agent_outputs["DevOps"] = devops_output
-            progress_bar.progress(83)
+                # 5. DevOps Agent
+                update_terminal_log(5, "DevOps Agent", "Building Docker configs & CI/CD deployment pipeline...")
+                devops_agent = DevOpsAgent(groq_client)
+                devops_output = devops_agent.execute(backend_output, frontend_output, user_idea)
+                st.session_state.agent_outputs["DevOps"] = devops_output
+                progress_bar.progress(83)
 
-            # 6. Documentation Agent
-            update_terminal_log(6, "Documentation Agent", "Consolidating master project documentation & API guides...")
-            doc_agent = DocumentationAgent(groq_client)
-            doc_output = doc_agent.execute(
-                user_idea=user_idea,
-                pm_output=pm_output,
-                backend_output=backend_output,
-                frontend_output=frontend_output,
-                tester_output=tester_output,
-                devops_output=devops_output
-            )
-            st.session_state.agent_outputs["Documentation"] = doc_output
-            progress_bar.progress(100)
+                # 6. Documentation Agent
+                update_terminal_log(6, "Documentation Agent", "Consolidating master project documentation...")
+                doc_agent = DocumentationAgent(groq_client)
+                doc_output = doc_agent.execute(
+                    user_idea=user_idea,
+                    pm_output=pm_output,
+                    backend_output=backend_output,
+                    frontend_output=frontend_output,
+                    tester_output=tester_output,
+                    devops_output=devops_output
+                )
+                st.session_state.agent_outputs["Documentation"] = doc_output
+                progress_bar.progress(100)
 
-            # Master Consolidated Report
-            full_report = f"""# Master Software Engineering Project Blueprint
+                # Master Report
+                full_report = f"""# Master Software Engineering Project Blueprint
 *Generated by AI Multi-Agent Software Development Suite*
 
 ---
@@ -745,61 +974,199 @@ def main():
 ## 6. Master Technical Documentation Suite
 {doc_output}
 """
-            st.session_state.agent_outputs["FullReport"] = full_report
+                st.session_state.agent_outputs["FullReport"] = full_report
 
-            total_duration = round(time.time() - start_timestamp, 1)
-            estimated_tokens = len(full_report.split()) * 4
+                # Extract Runnable Codebase & Zip
+                extracted = extract_files_from_agent_outputs(st.session_state.agent_outputs)
+                st.session_state.extracted_codebase = extracted
+                st.session_state.zip_bytes = create_codebase_zip(extracted)
 
-            st.session_state.metrics = {
-                "duration": total_duration,
-                "tokens": estimated_tokens,
-                "model": model_choice
-            }
+                total_duration = round(time.time() - start_timestamp, 1)
+                estimated_tokens = len(full_report.split()) * 4
 
-            # Save to SQLite Database
-            proj_title = user_idea.split("\n")[0][:45] or "Software Project"
-            proj_id = save_project(
-                title=proj_title,
-                user_idea=user_idea,
-                pm_output=pm_output,
-                backend_output=backend_output,
-                frontend_output=frontend_output,
-                tester_output=tester_output,
-                devops_output=devops_output,
-                doc_output=doc_output,
-                full_report=full_report
-            )
-            st.session_state.current_project_id = proj_id
+                st.session_state.metrics = {
+                    "duration": total_duration,
+                    "tokens": estimated_tokens,
+                    "model": model_choice
+                }
 
-            # Compile PDF Document
-            st.session_state.pdf_bytes = generate_pdf_report(proj_title, full_report)
+                # Save to Database
+                proj_title = user_idea.split("\n")[0][:45] or "Software Project"
+                proj_id = save_project(
+                    title=proj_title,
+                    user_idea=user_idea,
+                    pm_output=pm_output,
+                    backend_output=backend_output,
+                    frontend_output=frontend_output,
+                    tester_output=tester_output,
+                    devops_output=devops_output,
+                    doc_output=doc_output,
+                    full_report=full_report
+                )
+                st.session_state.current_project_id = proj_id
+                st.session_state.pdf_bytes = generate_pdf_report(proj_title, full_report)
 
-            # Terminal Completion Banner
-            terminal_placeholder.markdown(f"""
-            <div class="terminal-box" style="border-color: #10b981;">
-                <div class="terminal-header">
-                    <span class="term-dot term-green"></span>
-                    <span class="term-dot term-green"></span>
-                    <span class="term-dot term-green"></span>
-                    <span style="color: #34d399; font-size: 0.8rem; margin-left: 10px;">SUCCESS — Execution Completed in {total_duration}s</span>
+                terminal_placeholder.markdown(f"""
+                <div class="terminal-box" style="border-color: #10b981;">
+                    <div class="terminal-header">
+                        <span class="term-dot term-green"></span>
+                        <span class="term-dot term-green"></span>
+                        <span class="term-dot term-green"></span>
+                        <span style="color: #34d399; font-size: 0.8rem; margin-left: 10px;">SUCCESS — Express Pipeline Completed in {total_duration}s</span>
+                    </div>
+                    <div style="color: #34d399; font-weight: 700;">🎉 All 6 AI Agents finished! Runnable codebase package ready for download.</div>
                 </div>
-                <div style="color: #34d399; font-weight: 700;">🎉 All 6 AI Agents completed deliverables successfully! Project saved as #{proj_id}.</div>
-            </div>
-            """, unsafe_allow_html=True)
+                """, unsafe_allow_html=True)
 
-            st.toast(f"Project Blueprint #{proj_id} created!", icon="🚀")
+                st.toast(f"Project Blueprint & Codebase #{proj_id} ready!", icon="🚀")
 
-        except Exception as e:
-            terminal_placeholder.error(f"❌ Execution Error: {str(e)}")
-            st.exception(e)
-        finally:
+            except Exception as e:
+                err_str = str(e)
+                if "rate limit" in err_str.lower() or "429" in err_str:
+                    st.warning("⚠️ **Groq API Rate Limit Hit (429)**: Free tier rate limit reached. Please wait ~10 seconds or switch the LPU model in the sidebar, then try again.")
+                else:
+                    st.error(f"❌ Execution Error: {err_str}")
+            finally:
+                st.session_state.is_executing = False
+
+        else:
+            # ⏸️ INTERACTIVE MODE: Step 1 Initiation
+            st.session_state.interactive_step = 1
+            st.session_state.agent_outputs = {}
             st.session_state.is_executing = False
+            st.rerun()
+
+    # ==========================================
+    # INTERACTIVE STEPPER CONTROL PANEL
+    # ==========================================
+    if "Interactive" in st.session_state.exec_mode and st.session_state.interactive_step > 0:
+        step = st.session_state.interactive_step
+        api_key_to_use = active_key
+        groq_client = GroqClientWrapper(api_key=api_key_to_use, model=model_choice) if api_key_to_use else None
+
+        st.markdown(f"### ⏸️ Interactive Agent Stepper — Step {min(step, 6)} of 6")
+        
+        agent_names = ["Project Manager", "Backend Architect", "Frontend Designer", "QA & Tester", "DevOps Engineer", "Tech Writer"]
+        agent_keys = ["PM", "Backend", "Frontend", "Tester", "DevOps", "Documentation"]
+        
+        current_agent_name = agent_names[min(step - 1, 5)]
+        current_agent_key = agent_keys[min(step - 1, 5)]
+
+        # Execute step if output not yet generated for this step
+        if current_agent_key not in st.session_state.agent_outputs and step <= 6:
+            with st.spinner(f"🤖 {current_agent_name} Agent is generating deliverable..."):
+                try:
+                    if step == 1:
+                        prompt = user_idea + (f"\n\nUser Refinement Note: {st.session_state.step_feedback.get('PM', '')}" if st.session_state.step_feedback.get('PM') else "")
+                        pm_out = sanitize_markdown_mermaid(ProjectManagerAgent(groq_client).execute(prompt))
+                        st.session_state.agent_outputs["PM"] = pm_out
+
+                    elif step == 2:
+                        pm_out = st.session_state.agent_outputs["PM"]
+                        feedback = st.session_state.step_feedback.get("Backend", "")
+                        be_out = BackendAgent(groq_client).execute(pm_out, user_idea + f" {feedback}")
+                        st.session_state.agent_outputs["Backend"] = be_out
+
+                    elif step == 3:
+                        pm_out = st.session_state.agent_outputs["PM"]
+                        be_out = st.session_state.agent_outputs["Backend"]
+                        feedback = st.session_state.step_feedback.get("Frontend", "")
+                        fe_out = FrontendAgent(groq_client).execute(pm_out, be_out, user_idea + f" {feedback}")
+                        st.session_state.agent_outputs["Frontend"] = fe_out
+
+                    elif step == 4:
+                        pm_out = st.session_state.agent_outputs["PM"]
+                        be_out = st.session_state.agent_outputs["Backend"]
+                        fe_out = st.session_state.agent_outputs["Frontend"]
+                        qa_out = TesterAgent(groq_client).execute(pm_out, be_out, fe_out)
+                        st.session_state.agent_outputs["Tester"] = qa_out
+
+                    elif step == 5:
+                        be_out = st.session_state.agent_outputs["Backend"]
+                        fe_out = st.session_state.agent_outputs["Frontend"]
+                        ops_out = DevOpsAgent(groq_client).execute(be_out, fe_out, user_idea)
+                        st.session_state.agent_outputs["DevOps"] = ops_out
+
+                    elif step == 6:
+                        doc_out = DocumentationAgent(groq_client).execute(
+                            user_idea=user_idea,
+                            pm_output=st.session_state.agent_outputs.get("PM", ""),
+                            backend_output=st.session_state.agent_outputs.get("Backend", ""),
+                            frontend_output=st.session_state.agent_outputs.get("Frontend", ""),
+                            tester_output=st.session_state.agent_outputs.get("Tester", ""),
+                            devops_output=st.session_state.agent_outputs.get("DevOps", "")
+                        )
+                        st.session_state.agent_outputs["Documentation"] = doc_out
+
+                        # Finalize Report & Codebase
+                        full_report = f"""# Master Software Engineering Project Blueprint\n\n""" + "\n\n---\n\n".join([v for k, v in st.session_state.agent_outputs.items() if k != "FullReport"])
+                        st.session_state.agent_outputs["FullReport"] = full_report
+                        extracted = extract_files_from_agent_outputs(st.session_state.agent_outputs)
+                        st.session_state.extracted_codebase = extracted
+                        st.session_state.zip_bytes = create_codebase_zip(extracted)
+                        
+                        proj_title = user_idea.split("\n")[0][:45] or "Software Project"
+                        proj_id = save_project(
+                            title=proj_title, user_idea=user_idea,
+                            pm_output=st.session_state.agent_outputs.get("PM", ""),
+                            backend_output=st.session_state.agent_outputs.get("Backend", ""),
+                            frontend_output=st.session_state.agent_outputs.get("Frontend", ""),
+                            tester_output=st.session_state.agent_outputs.get("Tester", ""),
+                            devops_output=st.session_state.agent_outputs.get("DevOps", ""),
+                            doc_output=doc_out, full_report=full_report
+                        )
+                        st.session_state.current_project_id = proj_id
+                        st.session_state.pdf_bytes = generate_pdf_report(proj_title, full_report)
+                        st.toast("🎉 All steps complete! Full codebase ready.", icon="✅")
+
+                except Exception as e:
+                    err_str = str(e)
+                    if "rate limit" in err_str.lower() or "429" in err_str:
+                        st.warning("⚠️ **Groq API Rate Limit Hit (429)**: Free tier rate limit reached. Please wait ~10 seconds or switch the LPU model in the sidebar, then try again.")
+                    else:
+                        st.error(f"❌ Stepper Error: {err_str}")
+
+        # Step Approval & Tweaking Controls UI
+        if current_agent_key in st.session_state.agent_outputs:
+            st.info(f"📋 **Current Deliverable: {current_agent_name} Agent**")
+            with st.expander(f"👁️ Review {current_agent_name} Output", expanded=True):
+                if current_agent_key == "PM":
+                    render_markdown_with_mermaid(st.session_state.agent_outputs["PM"])
+                else:
+                    st.markdown(st.session_state.agent_outputs[current_agent_key])
+
+            if step <= 5:
+                next_agent_name = agent_names[step]
+                st.markdown(f"#### ✏️ Refinement Notes for Next Step ({next_agent_name})")
+                feedback_val = st.text_input(
+                    f"Add specific instructions for {next_agent_name} (optional):",
+                    key=f"fb_input_{step}"
+                )
+                
+                step_col1, step_col2 = st.columns([3, 1])
+                with step_col1:
+                    if st.button(f"✅ Approve & Proceed to {next_agent_name} Agent", type="primary", use_container_width=True):
+                        st.session_state.step_feedback[agent_keys[step]] = feedback_val
+                        st.session_state.interactive_step = step + 1
+                        st.rerun()
+                with step_col2:
+                    if st.button(f"🔄 Re-run {current_agent_name}", use_container_width=True):
+                        del st.session_state.agent_outputs[current_agent_key]
+                        st.rerun()
+            else:
+                st.success("🎉 All 6 Agent steps completed successfully!")
 
     # ==========================================
     # DELIVERABLES & METRICS DISPLAY
     # ==========================================
     if st.session_state.agent_outputs:
         st.markdown("---")
+
+        # Ensure Codebase and ZIP are updated
+        if not st.session_state.extracted_codebase:
+            extracted = extract_files_from_agent_outputs(st.session_state.agent_outputs)
+            st.session_state.extracted_codebase = extracted
+            st.session_state.zip_bytes = create_codebase_zip(extracted)
 
         # Performance Metric Analytics Bar
         st.markdown("##### 📊 Execution Analytics & Metrics")
@@ -808,20 +1175,21 @@ def main():
         dur = st.session_state.metrics.get("duration", 0)
         tok = st.session_state.metrics.get("tokens", 0)
         mdl = st.session_state.metrics.get("model", model_choice)
+        num_files = len(st.session_state.extracted_codebase)
 
         with mcol1:
             st.markdown(f"""
             <div class="metric-card">
                 <div class="metric-value">{dur}s</div>
-                <div class="metric-label">⏱️ Total Execution Time</div>
+                <div class="metric-label">⏱️ Execution Time</div>
             </div>
             """, unsafe_allow_html=True)
             
         with mcol2:
             st.markdown(f"""
             <div class="metric-card">
-                <div class="metric-value">~{tok:,}</div>
-                <div class="metric-label">🧠 Tokens Processed</div>
+                <div class="metric-value">{num_files} Files</div>
+                <div class="metric-label">📦 Codebase Extracted</div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -843,35 +1211,45 @@ def main():
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # Multi-Format Export Action Suite
-        st.subheader("📦 Export Project Blueprint")
-        exp_col1, exp_col2, exp_col3 = st.columns(3)
+        # Multi-Format Export Action Suite (Phase 1 ZIP download highlighted)
+        st.subheader("📦 Export Options & Runnable Packages")
+        exp_col1, exp_col2, exp_col3, exp_col4 = st.columns(4)
 
         with exp_col1:
+            if st.session_state.zip_bytes:
+                st.download_button(
+                    label="📦 Download Codebase (.ZIP)",
+                    data=st.session_state.zip_bytes,
+                    file_name="complete_project_codebase.zip",
+                    mime="application/zip",
+                    use_container_width=True
+                )
+
+        with exp_col2:
             if st.session_state.pdf_bytes:
                 st.download_button(
-                    label="📥 Download PDF Document",
+                    label="📥 Download PDF Report",
                     data=st.session_state.pdf_bytes,
                     file_name="AI_Software_Project_Blueprint.pdf",
                     mime="application/pdf",
                     use_container_width=True
                 )
 
-        with exp_col2:
+        with exp_col3:
             if "FullReport" in st.session_state.agent_outputs:
                 st.download_button(
-                    label="📝 Download Markdown (README.md)",
+                    label="📝 Download Markdown",
                     data=st.session_state.agent_outputs["FullReport"],
                     file_name="README.md",
                     mime="text/markdown",
                     use_container_width=True
                 )
 
-        with exp_col3:
+        with exp_col4:
             if st.session_state.agent_outputs:
                 json_data = json.dumps(st.session_state.agent_outputs, indent=2)
                 st.download_button(
-                    label="📦 Download JSON Blueprint",
+                    label="📦 Download JSON Spec",
                     data=json_data,
                     file_name="project_blueprint.json",
                     mime="application/json",
@@ -880,8 +1258,10 @@ def main():
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # Deliverables Tabs
-        tab_pm, tab_be, tab_fe, tab_qa, tab_ops, tab_doc, tab_master = st.tabs([
+        # Deliverables Tabs (Added Live Web Preview & Runnable Codebase Explorer)
+        tab_preview, tab_code, tab_pm, tab_be, tab_fe, tab_qa, tab_ops, tab_doc, tab_master = st.tabs([
+            "🖥️ Live Web Preview",
+            "📂 Runnable Codebase",
             "📋 Project Manager",
             "⚙️ Backend Architect",
             "🎨 Frontend Designer",
@@ -891,8 +1271,38 @@ def main():
             "📊 Master Blueprint"
         ])
 
+        with tab_preview:
+            fe_md = st.session_state.agent_outputs.get("Frontend", "")
+            render_live_preview(st.session_state.extracted_codebase, fe_md)
+
+        with tab_code:
+            st.markdown("### 📂 Generated Codebase File Explorer")
+            if st.session_state.extracted_codebase:
+                file_list = list(st.session_state.extracted_codebase.keys())
+                selected_file = st.selectbox("Select Project File to Inspect:", options=file_list)
+                
+                if selected_file:
+                    file_code = st.session_state.extracted_codebase[selected_file]
+                    lines_count = len(file_code.splitlines())
+                    
+                    st.caption(f"📄 **File:** `{selected_file}` • **Lines:** {lines_count}")
+                    
+                    # Language detection for code syntax highlighting
+                    ext = selected_file.split('.')[-1].lower() if '.' in selected_file else ''
+                    lang_map = {
+                        'py': 'python', 'sql': 'sql', 'html': 'html', 'css': 'css',
+                        'js': 'javascript', 'jsx': 'javascript', 'ts': 'typescript',
+                        'yml': 'yaml', 'yaml': 'yaml', 'dockerfile': 'dockerfile', 'md': 'markdown'
+                    }
+                    display_lang = lang_map.get(ext, 'python')
+                    
+                    st.code(file_code, language=display_lang)
+            else:
+                st.info("No code files extracted yet.")
+
         with tab_pm:
-            st.markdown(st.session_state.agent_outputs.get("PM", "*No output available*"))
+            pm_out = st.session_state.agent_outputs.get("PM", "*No output available*")
+            render_markdown_with_mermaid(pm_out)
 
         with tab_be:
             st.markdown(st.session_state.agent_outputs.get("Backend", "*No output available*"))

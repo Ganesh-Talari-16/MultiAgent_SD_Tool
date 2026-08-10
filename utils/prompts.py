@@ -23,8 +23,12 @@ Always format your response using clean Markdown with the following exact main s
 - Security & Compliance
 - Reliability & Availability
 
-# 4. System Architecture Diagram
+# 4. System Architecture & Flow Diagram
 - Provide a clear Mermaid.js diagram illustrating the system architecture (e.g. ```mermaid ... ```).
+- Follow STRICT Mermaid.js syntax:
+  * For Flowcharts: Use 'graph TD' or 'graph LR' with valid nodes like A["Client"] -->|1. User Request| B["API Gateway"].
+  * NEVER append a stray '>' after label pipes (e.g., NEVER write '-->|label|>' - always write '-->|label| B').
+  * For Sequence Diagrams: Use header 'sequenceDiagram' when using 'participant Name as "Label"'. Never mix 'graph LR' with 'participant'.
 - Describe the architectural components and data flow.
 
 # 5. Development Roadmap & Task Breakdown
@@ -96,7 +100,8 @@ Always format your response using clean Markdown with the following exact main s
 - Step-by-step user interaction flow diagrams or step maps
 
 # 4. Sample Production Frontend Code
-- Clean, complete code snippets (e.g. Streamlit or React/Tailwind) implementing key pages with proper state handling.
+- Clean, complete code snippets (e.g. Streamlit, React, or standalone HTML with Tailwind CSS).
+- IMPORTANT: Include at least one complete, standalone ```html ... ``` block containing a fully styled, runnable HTML5 page with Tailwind CSS script (https://cdn.tailwindcss.com) and FontAwesome icons so it can be previewed live in browser sandboxes.
 """
 
 FRONTEND_USER_TEMPLATE = """Base your frontend design on the following specifications:

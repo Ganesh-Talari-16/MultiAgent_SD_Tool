@@ -55,21 +55,28 @@ class GroqClientWrapper:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
-        try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-            if response and response.choices:
-                return response.choices[0].message.content
-            return "Error: Received empty response from Groq API."
-        except Exception as e:
-            error_msg = str(e)
-            if "api_key" in error_msg.lower() or "authentication" in error_msg.lower():
-                raise ValueError("Invalid Groq API Key provided. Please check your credentials.")
-            elif "rate_limit" in error_msg.lower():
-                raise RuntimeError("Groq API rate limit exceeded. Please wait a moment and try again.")
-            else:
-                raise RuntimeError(f"Groq API Error: {error_msg}")
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                if response and response.choices:
+                    return response.choices[0].message.content
+                return "Error: Received empty response from Groq API."
+            except Exception as e:
+                error_msg = str(e)
+                if "api_key" in error_msg.lower() or "authentication" in error_msg.lower():
+                    raise ValueError("Invalid Groq API Key provided. Please check your credentials.")
+                elif "rate_limit" in error_msg.lower() or "429" in error_msg:
+                    if attempt < max_retries - 1:
+                        sleep_time = 3 * (attempt + 1)
+                        time.sleep(sleep_time)
+                        continue
+                    else:
+                        raise RuntimeError("Groq API Rate Limit Exceeded (429). Free tier rate limits are temporarily active. Please wait ~10 seconds or switch model in the sidebar.")
+                else:
+                    raise RuntimeError(f"Groq API Error: {error_msg}")

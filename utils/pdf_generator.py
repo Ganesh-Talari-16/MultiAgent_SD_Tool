@@ -10,19 +10,42 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 
 def clean_markdown_text(text: str) -> str:
-    """Helper to convert Markdown inline formatting to ReportLab Paragraph HTML."""
-    # Escape HTML special chars first
+    """Helper to convert Markdown inline formatting to ReportLab Paragraph HTML safely."""
+    code_placeholders = {}
+
+    def extract_code(match):
+        idx = len(code_placeholders)
+        key = f"__CODE_PH_{idx}__"
+        code_content = match.group(1)
+        escaped_code = html.escape(code_content)
+        code_placeholders[key] = f'<font face="Courier" color="#c7254e" bgcolor="#f9f2f4">&nbsp;{escaped_code}&nbsp;</font>'
+        return key
+
+    # 1. Extract inline code blocks first to protect internal underscores/asterisks
+    text = re.sub(r'`(.*?)`', extract_code, text)
+
+    # 2. Escape HTML on non-code text
     text = html.escape(text)
-    
-    # Convert bold **text** to <b>text</b>
+
+    # 3. Convert bold **text** to <b>text</b>
     text = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', text)
-    # Convert italic *text* or _text_ to <i>text</i>
+
+    # 4. Convert italic *text* or _text_
     text = re.sub(r'\*(.*?)\*', r'<i>\1</i>', text)
-    text = re.sub(r'_(.*?)_', r'<i>\1</i>', text)
-    # Convert inline code `code` to courier font
-    text = re.sub(r'`(.*?)`', r'<font face="Courier" color="#c7254e" bgcolor="#f9f2f4">&nbsp;\1&nbsp;</font>', text)
-    
+    text = re.sub(r'\b_([^_]+)_\b', r'<i>\1</i>', text)
+
+    # 5. Restore inline code placeholders
+    for key, val in code_placeholders.items():
+        text = text.replace(key, val)
+
     return text
+
+def safe_paragraph(html_text: str, raw_text: str, style: ParagraphStyle) -> Paragraph:
+    """Safely creates a ReportLab Paragraph, falling back to plain text if XML parsing fails."""
+    try:
+        return Paragraph(html_text, style)
+    except Exception:
+        return Paragraph(html.escape(raw_text), style)
 
 def generate_pdf_report(title: str, full_markdown_report: str) -> bytes:
     """
@@ -129,8 +152,8 @@ def generate_pdf_report(title: str, full_markdown_report: str) -> bytes:
     story = []
 
     # Cover / Header Title block
-    story.append(Paragraph(html.escape(title), title_style))
-    story.append(Paragraph("<font color='#64748B'>Multi-Agent AI Software Development Team Project Report</font>", body_style))
+    story.append(safe_paragraph(html.escape(title), title, title_style))
+    story.append(safe_paragraph("<font color='#64748B'>Multi-Agent AI Software Development Team Project Report</font>", "Multi-Agent AI Software Development Team Project Report", body_style))
     story.append(Spacer(1, 10))
     story.append(HRFlowable(width="100%", thickness=1.5, color=ACCENT_COLOR, spaceAfter=15, spaceBefore=0))
 
@@ -167,25 +190,25 @@ def generate_pdf_report(title: str, full_markdown_report: str) -> bytes:
         # Headings
         if stripped.startswith("# "):
             clean_t = clean_markdown_text(stripped[2:])
-            story.append(Paragraph(clean_t, h1_style))
+            story.append(safe_paragraph(clean_t, stripped[2:], h1_style))
             story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_CODE, spaceAfter=8, spaceBefore=2))
         elif stripped.startswith("## "):
             clean_t = clean_markdown_text(stripped[3:])
-            story.append(Paragraph(clean_t, h2_style))
+            story.append(safe_paragraph(clean_t, stripped[3:], h2_style))
         elif stripped.startswith("### "):
             clean_t = clean_markdown_text(stripped[4:])
-            story.append(Paragraph(clean_t, h3_style))
+            story.append(safe_paragraph(clean_t, stripped[4:], h3_style))
         elif stripped.startswith("- ") or stripped.startswith("* "):
             clean_t = clean_markdown_text(stripped[2:])
-            story.append(Paragraph(f"• {clean_t}", bullet_style))
+            story.append(safe_paragraph(f"• {clean_t}", stripped[2:], bullet_style))
         elif re.match(r'^\d+\.\s', stripped):
             clean_t = clean_markdown_text(re.sub(r'^\d+\.\s', '', stripped))
             num_match = re.match(r'^(\d+\.)\s', stripped)
             prefix = num_match.group(1) if num_match else "•"
-            story.append(Paragraph(f"<b>{prefix}</b> {clean_t}", bullet_style))
+            story.append(safe_paragraph(f"<b>{prefix}</b> {clean_t}", stripped, bullet_style))
         else:
             clean_t = clean_markdown_text(stripped)
-            story.append(Paragraph(clean_t, body_style))
+            story.append(safe_paragraph(clean_t, stripped, body_style))
 
     # Build PDF
     doc.build(story)
